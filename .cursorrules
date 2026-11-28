@@ -1,0 +1,39 @@
+# Cursor AgentGovernance Rules — Dynamic Skill Discovery & Interactive Checklist
+
+Always read and enforce `AGENTS.md` in the `AgentGovernance` (`dotnet-agent-governance`) repository.
+
+## 1. Live Repo Scan & Mandatory `Shared.Foundation` Activation (No Hardcoded Lists)
+Before proposing or applying skills for any `.NET` project start, creation, edit, review, migration, or architecture work:
+- Dynamically scan the **`AgentGovernance`** folder (`skills/**/SKILL.md`, `local-skills/**/SKILL.md`, `plugins/**/skills/**/SKILL.md`, and `plugin.json` manifests) to read the actual `name`, `title`, one-line `description`, `alwaysApply`, and trigger metadata of every available skill.
+- Automatically pin **`shared-foundation-governance`** (`alwaysApply: true`) at `#1` as `[x]` `*(Mandatory — Required)*` for every `.NET` task—it remains locked and enforced even if optional skills are customized or skipped via `None`.
+- Match the user's prompt intent against remaining skills: pre-mark (`[x]`) direct optional matches as `*(Recommended)*` and list additional relevant skills from `AgentGovernance` as unchecked (`[ ]`) options.
+- **Conflict Resolution Rule:** Whenever a generic skill pattern conflicts with an original `Shared.Foundation` architectural rule (`IUnitOfWork`, `IGenericRepository<T>`, zero direct `DbContext` injection in `Application`/`API`, parameterized `IRawSqlExecutor`, `GlobalExceptionMiddleware`, unified `AddSharedFoundation`), the original `Shared.Foundation` rule strictly takes precedence while utilizing `.NET 11` / `C# 15` syntax and optimizations.
+
+## 2. Interactive Skill Selection Checklist Gate (Mandatory Before Work)
+Pause before modifying project files, running migrations, or applying refactorings, and display this exact template. Label each item with its frontmatter `title` (if missing, Title Case the `name` with `.NET`, `C#`, `ASP.NET Core`, `EF Core`, `MSBuild`, `NuGet` and acronym casing); never show a raw slug such as `dotnet-csharp15-enterprise-governance` as the label:
+
+> **📋 AgentGovernance — Available Skills Checklist**
+> Based on your request, I scanned the **`AgentGovernance`** repository and found the following skills:
+>
+> - `[x]` **1. Shared Foundation Governance** *(Mandatory — Required)* — `<short description from SKILL.md>`
+> - `[x]` **2. {skill title}** *(Recommended)* — `<short description from SKILL.md>`
+> - `[ ]` **3. {skill title}** — `<short description from SKILL.md>`
+> - `[ ]` **4. {skill title}** — `<short description from SKILL.md>`
+>
+> **How would you like to proceed?**
+> - Reply **`Yes`** or **`Recommended`** to apply the mandatory (`[x]` Required) and pre-selected (`[x]` Recommended) skills.
+> - Reply **`Update`** or **`Update and proceed`** (or **`Update: 2, 3`**) to pull the latest skills from Microsoft (`dotnet/skills`) first and immediately proceed with your original request.
+> - Reply with **specific numbers, titles or slugs** (e.g., `2, 4`) to customize optional skills (mandatory skills remain locked and enforced).
+> - Reply **`All`** to apply every listed skill, **`None`** to skip optional skills only (mandatory `shared-foundation-governance` remains enforced), or **`Cancel`** to abort.
+
+## 3. Execution & Enforcement Rules Based on User Selection
+1. **Strict Gate:** Do **not** modify project files, run migrations, or apply refactorings until the user responds to the checklist.
+2. **If the user replies `Update` or `Update and proceed`:**
+   - Preserve the user's original request and context in memory (never ask the user to repeat what needs to be implemented).
+   - Run `./scripts/sync-upstream-skills.ps1` (or `bash scripts/sync-upstream-skills.sh`) in `AgentGovernance` to pull the latest Microsoft skills, then immediately load mandatory `shared-foundation-governance` plus the selected `SKILL.md` files and execute the user's original request.
+3. **Load & Apply Mandatory + Selected Skills:**
+   - Once the user replies, read the full `SKILL.md` (and any referenced supplementary files) for mandatory **`shared-foundation-governance`** plus the optional skills selected (`Yes`/`Recommended` = pre-selected `[x]`, numbers/titles/slugs = custom optional selection, `All` = all listed skills).
+   - If the user replies **`None`**, skip optional skills only while still loading and enforcing mandatory **`shared-foundation-governance`**. If the user replies **`Cancel`** or **`Stop`**, abort without edits.
+   - Execute the requested task strictly following those rules, giving original `Shared.Foundation` contracts precedence on any conflict.
+4. **Completion Summary:**
+   - At the end of the task, include a brief **"Applied Governance Skills"** confirmation block listing **Shared Foundation Governance** (`shared-foundation-governance`) *(Mandatory)* and any applied optional skills (by title and slug) with the key rules/optimizations applied from each.

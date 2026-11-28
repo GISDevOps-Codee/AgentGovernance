@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const scripts = fileURLToPath(new URL('../scripts/', import.meta.url));
+const skill = 'local-skills/shared-foundation-governance';
+const references = `${skill}/references`;
+const write = (root, file, text) => {
+  fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  fs.writeFileSync(path.join(root, file), text);
+};
+function workspace(context) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'foundation-docs-'));
+  context.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 }));
+  return root;
+}
+const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+
+test('sync previews, copies deterministically and validates inputs before writing', context => {
+  const root = workspace(context);
+  const project = version => write(root, 'package.xml', `<Project><PropertyGroup><PackageVersion>${version}</PackageVersion></PropertyGroup></Project>`);
+  project('3.0.2');
+  write(root, 'guide.md', 'User guide\r\n');
+  write(root, 'overview.md', 'Overview\n');
+  write(root, `${skill}/SKILL.md`, '---\nmetadata:\n  foundation_version: "3.0.1"\n---\n');
+  const sync = (...args) => execFileSync(process.platform === 'win32' ? 'powershell.exe' : 'pwsh', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(scripts, 'sync-shared-foundation-docs.ps1'), '-SourceRoot', root, '-GovernanceRoot', root, '-ProjectFile', 'package.xml', '-UserGuide', 'guide.md', '-Overview', 'overview.md', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.match(sync('-Check'), /3.0.1/);
+  assert.ok(!fs.existsSync(path.join(root, references)));
+  sync('-ReleaseTag', 'refs/tags/v3.0.2');
+  const guide = path.join(root, references, 'USAGE_GUIDE.md');
+  assert.equal(fs.readFileSync(guide, 'utf8'), 'User guide\n');
+  const modified = fs.statSync(guide).mtimeMs;
+  sync();
+  assert.equal(fs.statSync(guide).mtimeMs, modified);
+  project('3.0.3');
+  sync();
+  assert.equal(fs.readFileSync(path.join(root, references, 'version.yml'), 'utf8'), 'shared-foundation-version: 3.0.3\n');
+  assert.equal(fs.statSync(guide).mtimeMs, modified);
+  write(root, 'guide.md', 'Revised\n');
+  sync();
+  assert.equal(fs.readFileSync(guide, 'utf8'), 'Revised\n');
+  write(root, 'guide.md', 'Not validated yet\n');
+  assert.throws(() => sync('-ReleaseTag', 'v9.0.0'));
+  project('$(Unknown)');
+  assert.throws(() => sync());
+  project('3.0.3');
+  fs.unlinkSync(path.join(root, 'overview.md'));
+  assert.throws(() => sync());
+  assert.equal(fs.readFileSync(guide, 'utf8'), 'Revised\n');
+});
+
+test('publisher retries a missing PR, reuses the branch and skips identical target contents', context => {
+  const root = workspace(context);
+  const remote = path.join(root, 'remote.git');
+  git(root, 'init', '--bare', remote);
+  const base = path.join(root, 'base');
+  git(root, 'init', '-b', 'dev', base);
+  write(base, 'initial', 'initial');
+  git(base, 'add', '.'); git(base, 'commit', '-m', 'base'); git(base, 'push', remote, 'dev');
+  const branch = 'docs/sync-shared-foundation-v3.0.2';
+  const bash = process.platform === 'win32' ? path.join(process.env.ProgramFiles, 'Git/bin/bash.exe') : 'bash';
+  const publisher = path.join(scripts, 'publish-shared-foundation-docs.sh').replaceAll('\\', '/');
+  let runs = 0;
+  function publish(fail = false) {
+    const clone = path.join(root, `run${++runs}`);
+    git(root, 'clone', '-b', 'dev', remote, clone);
+    git(clone, 'switch', '--detach');
+    for (const name of ['USAGE_GUIDE.md', 'PROJECT_OVERVIEW.md', 'version.yml']) write(clone, `${references}/${name}`, `${name}\n`);
+    return execFileSync(bash, ['-c', `
+      az() {
+        case "$3" in
+          list) if test -f "$PR_STATE"; then echo 123; fi;;
+          create) test "$FAIL" = no || return 1; test ! -f "$PR_STATE" || return 1; touch "$PR_STATE";;
+          update) test -f "$PR_STATE";;
+          *) return 1;;
+        esac
+      }
+      export -f az
+      bash "$1"`, 'test', publisher], { cwd: clone, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, FOUNDATION_ROOT: base, DOCS_VERSION: '3.0.2', REVIEWED_VERSION: '3.0.1', SYSTEM_COLLECTIONURI: 'https://example.test/', SYSTEM_TEAMPROJECT: 'test', PR_STATE: path.join(root, 'pr').replaceAll('\\', '/'), FAIL: fail ? 'yes' : 'no' } });
+  }
+  assert.throws(() => publish(true));
+  const tip = git(remote, 'rev-parse', branch);
+  publish(); publish();
+  assert.ok(fs.existsSync(path.join(root, 'pr')));
+  assert.equal(git(remote, 'rev-parse', branch), tip);
+  git(remote, 'update-ref', 'refs/heads/dev', tip);
+  assert.match(publish(), /no PR needed/);
+});

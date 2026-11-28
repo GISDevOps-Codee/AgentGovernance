@@ -1,0 +1,61 @@
+trigger: none
+pr: none
+
+resources:
+  repositories:
+    - repository: foundation
+      type: git
+      name: TAPS/TAPS.BuildingBlocks
+      ref: refs/heads/dev
+      trigger:
+        branches:
+          include: [dev]
+        tags:
+          include: ['v*']
+        paths:
+          include:
+            - Shared.Foundation/USAGE_GUIDE.md
+            - Shared.Foundation/PROJECT_OVERVIEW.md
+            - Shared.Foundation/Shared.Foundation.csproj
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    path: s/governance
+    clean: true
+    fetchDepth: 0
+    persistCredentials: true
+  - checkout: foundation
+    path: s/foundation
+    clean: true
+    fetchDepth: 0
+    persistCredentials: false
+  - bash: |
+      set -euo pipefail
+      git fetch origin refs/heads/dev:refs/remotes/origin/dev
+      git switch --detach origin/dev
+    workingDirectory: $(Pipeline.Workspace)/s/governance
+    displayName: Compare against the governance PR target
+  - pwsh: |
+      $arguments = @{ SourceRoot = $env:FOUNDATION_ROOT }
+      if ($env:BUILD_SOURCEBRANCH -like 'refs/tags/*') { $arguments.ReleaseTag = $env:BUILD_SOURCEBRANCH }
+      $stamp = 'local-skills/shared-foundation-governance/references/version.yml'
+      $current = if (Test-Path $stamp) { (Get-Content -Raw $stamp).Trim() -replace '^shared-foundation-version: ', '' }
+      $result = ./scripts/sync-shared-foundation-docs.ps1 @arguments
+      if ($current -and [semver]$result.Version -lt [semver]$current) { throw "Refusing downgrade from $current to $($result.Version)" }
+      Write-Host "##vso[task.setvariable variable=docsVersion]$($result.Version)"
+      Write-Host "##vso[task.setvariable variable=reviewedVersion]$($result.ReviewedVersion)"
+    workingDirectory: $(Pipeline.Workspace)/s/governance
+    env:
+      FOUNDATION_ROOT: $(Pipeline.Workspace)/s/foundation
+    displayName: Synchronize guides from the selected resource commit
+  - bash: bash scripts/publish-shared-foundation-docs.sh
+    workingDirectory: $(Pipeline.Workspace)/s/governance
+    env:
+      FOUNDATION_ROOT: $(Pipeline.Workspace)/s/foundation
+      DOCS_VERSION: $(docsVersion)
+      REVIEWED_VERSION: $(reviewedVersion)
+      AZURE_DEVOPS_EXT_PAT: $(System.AccessToken)
+    displayName: Publish documentation changes for review

@@ -1,0 +1,6 @@
+{
+  "folders": [
+    { "name": "Target application", "path": "../TargetApplication" },
+    { "name": ".NET governance", "path": "." }
+  ]
+}

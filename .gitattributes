@@ -1,0 +1,4 @@
+* text=auto eol=lf
+plugins/** -text
+licenses/upstream/** -text
+local-skills/dotnet-csharp15-enterprise-governance/SKILL.md -text
