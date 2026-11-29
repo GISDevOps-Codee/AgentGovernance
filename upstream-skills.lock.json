@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "packagingRevision": 2,
   "repository": "https://github.com/dotnet/skills.git",
-  "commit": "c227688ed14de4467e3e45f95dc69a94e905e219",
+  "commit": "a273ceb823340c260b796ef49113b399430472a9",
   "categories": {
     "dotnet": 5,
     "dotnet-aspnetcore": 2,
@@ -770,7 +770,7 @@
       "category": "dotnet-test",
       "source": "plugins/dotnet-test/skills/assertion-quality/SKILL.md",
       "destination": "plugins/dotnet-test/skills/assertion-quality/SKILL.md",
-      "upstreamSha256": "6c6cc5d4646a8b1eeaae7bf3db18ea5418fce35e48cc4f84a9493d3890a5a107",
+      "upstreamSha256": "08389650d3e0f280acef67bc8e1446c91ec56a77a5df46a242852cce0e9ac330",
       "transformations": [
         "description-discriminators-v1",
         "display-title-v1"
@@ -940,7 +940,7 @@
       "category": "dotnet-test",
       "source": "plugins/dotnet-test/skills/test-anti-patterns/SKILL.md",
       "destination": "plugins/dotnet-test/skills/test-anti-patterns/SKILL.md",
-      "upstreamSha256": "01cf87008db2f6ffe17f397856d9ccb5080bbc869e4089baab9acee2e5b0027c",
+      "upstreamSha256": "7b81c834a4a86a19a2d4a59d1991d3f15c3e69ba9582f6c8fb041f47edb6ca50",
       "transformations": [
         "description-discriminators-v1",
         "display-title-v1"
@@ -1786,7 +1786,7 @@
       "mode": "100644"
     },
     "plugins/dotnet-test/skills/assertion-quality/SKILL.md": {
-      "sha256": "d4f2cb48c6de81c92f569b7738d99c324deb6bc04a1582704850d32712d3c9d4",
+      "sha256": "dec218b1d478e36cae8d3771ff74d5dcb53112f342606483a6159afd9b84ca8e",
       "mode": "100644"
     },
     "plugins/dotnet-test/skills/code-testing-agent/SKILL.md": {
@@ -2026,7 +2026,7 @@
       "mode": "100644"
     },
     "plugins/dotnet-test/skills/test-anti-patterns/SKILL.md": {
-      "sha256": "4f543306c3b4ce4c28f9c2fbffd7ff62d2e30dd8b84a77cdd879e2cee1b20a95",
+      "sha256": "ea26ee7dd9dac2176c4d99a62b3f747ae865e7519aa1f017d2e9d6100f069620",
       "mode": "100644"
     },
     "plugins/dotnet-test/skills/test-gap-analysis/SKILL.md": {
@@ -2686,5 +2686,5 @@
       "mode": "100644"
     }
   },
-  "integrity": "b67a568414921fee39a88d474e2708f397ec92aa78340361bfe314e1329f9ed0"
+  "integrity": "89e9d4599023c6524c79532b8186af6ec4e9b5ef988df19c6cdcac8c4d604314"
 }
