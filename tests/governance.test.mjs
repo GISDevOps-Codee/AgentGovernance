@@ -83,6 +83,22 @@ test('local enterprise skills stay verbatim, valid, and discoverable across upst
   for(const required of ['Pre-Edit Verification Checklist','AgentGovernance/tools/Setup-DotNetEnvironment.ps1','BEFORE (.NET 10 / C# 14)','AFTER (.NET 11 / C# 15)','public union CommandResult','public closed record OrderStatus','[with(capacity:','extension(ClaimsPrincipal principal)','continue batchLoop;','break batchLoop;','Enumerable.FullJoin','ReadOnlyMemoryStream','WritableMemoryStream','ZstandardStream','IAsyncStartupValidator','AsyncValidationAttribute','Robustness & Safety Guardrails','Performance & Allocation Guardrails']) {
     assert.ok(csharp15.includes(required),`Missing in csharp15 skill: ${required}`);
   }
+  const modernIdioms=read(path.join(root,'local-skills/csharp-15-modern-idioms/SKILL.md'));
+  for(const required of ['Positive Triggers','Negative Triggers','Enforceable Rules','BEFORE (.NET 10 / C# 14)','AFTER (.NET 11 / C# 15)','public union LookupResult<T>','public closed record PolicyLifecycleState','[with(capacity:','extension(HttpRequestHeaders headers)','break batchLoop;','continue batchLoop;','params ReadOnlySpan<string>','Verification Checklist']) {
+    assert.ok(modernIdioms.includes(required),`Missing in csharp-15-modern-idioms skill: ${required}`);
+  }
+  const safetyPerf=read(path.join(root,'local-skills/csharp-15-safety-performance/SKILL.md'));
+  for(const required of ['Positive Triggers','Negative Triggers','Enforceable Rules','BEFORE (.NET 10 / C# 14)','AFTER (.NET 11 / C# 15)','unsafe','SearchValues<char>','[LoggerMessage','[JsonSerializable','[GeneratedRegex','CancellationToken','async void','Verification Checklist']) {
+    assert.ok(safetyPerf.includes(required),`Missing in csharp-15-safety-performance skill: ${required}`);
+  }
+  const engPrinciples=read(path.join(root,'local-skills/engineering-principles-guardrails/SKILL.md'));
+  for(const required of ['Positive Triggers','Negative Triggers','Enforceable Rules','BEFORE (.NET 10 / C# 14)','AFTER (.NET 11 / C# 15)','> 4','> 5','> 7','Rule of Three','<= 2','35–40','Law of Demeter','NotSupportedException','Verification Checklist']) {
+    assert.ok(engPrinciples.includes(required),`Missing in engineering-principles-guardrails skill: ${required}`);
+  }
+  const archPatterns=read(path.join(root,'local-skills/design-and-architecture-patterns/SKILL.md'));
+  for(const required of ['Positive Triggers','Negative Triggers','Tactical GoF Pattern Selection Matrix','BEFORE (.NET 10 / C# 14)','AFTER (.NET 11 / C# 15)','AsNoTracking()','IIdempotentCommand','Transactional Outbox','AddStandardResilienceHandler','Verification Checklist']) {
+    assert.ok(archPatterns.includes(required),`Missing in design-and-architecture-patterns skill: ${required}`);
+  }
   const sharedFoundation=read(path.join(root,'local-skills/shared-foundation-governance/SKILL.md'));
   for(const required of [
     'alwaysApply: true',
@@ -184,7 +200,7 @@ test('static consent contract, interactive skill checklist gate, cloud bootstrap
   assert.deepEqual(JSON.parse(read(path.join(root,'dotnet-workspace.code-workspace'))).folders.map(folder=>folder.path),['../TargetApplication','.']);
 
   const catalog=discoverSkills(root);
-  assert.equal(catalog.length,109);
+  assert.equal(catalog.length,113);
   assert.ok(catalog.every(entry=>!entry.description.includes('\n') && entry.summary.length>0 && !('body' in entry)));
   const sfEntry=catalog.find(entry=>entry.name==='shared-foundation-governance');
   assert.ok(sfEntry && sfEntry.alwaysApply===true && sfEntry.mandatory===true);
@@ -196,6 +212,13 @@ test('static consent contract, interactive skill checklist gate, cloud bootstrap
   assert.ok(ranked.some(item=>item.recommended && item.name==='dotnet-csharp15-enterprise-governance'));
   assert.ok(ranked.some(item=>item.recommended && item.name==='dotnet-security-code-audit'));
   assert.ok(ranked.some(item=>!item.recommended));
+  const rankedPrinciples=rankSkillsForPrompt(catalog,'Review OrderService for SOLID SRP violations, cognitive complexity, and add a transactional outbox with StandardResilienceHandler');
+  assert.ok(rankedPrinciples.some(item=>item.recommended && item.name==='engineering-principles-guardrails'));
+  assert.ok(rankedPrinciples.some(item=>item.recommended && item.name==='design-and-architecture-patterns'));
+  const rankedSafety=rankSkillsForPrompt(catalog,'Narrow unsafe pointer blocks, add SearchValues and LoggerMessage source generation, and remove .Result sync-over-async');
+  assert.ok(rankedSafety.some(item=>item.recommended && item.name==='csharp-15-safety-performance'));
+  const rankedIdioms=rankSkillsForPrompt(catalog,'Refactor to C# 15 modern idioms with primary constructors, required init DTOs, params ReadOnlySpan, and raw string literals');
+  assert.ok(rankedIdioms.some(item=>item.recommended && item.name==='csharp-15-modern-idioms'));
   const rendered=renderChecklist(ranked);
   assert.ok(rendered.includes('📋 AgentGovernance — Available Skills Checklist'));
   assert.ok(rendered.includes('`[x]` **1. Shared Foundation Governance** *(Mandatory — Required)*'));
@@ -253,7 +276,7 @@ test('static consent contract, interactive skill checklist gate, cloud bootstrap
 test('every skill declares a valid human-readable title alongside its slug',()=>{
   const lock=JSON.parse(read(path.join(root,'upstream-skills.lock.json')));
   const entries=[...localSkills.map(item=>({name:item.name,file:item.path})),...Object.entries(lock.skills).map(([name,item])=>({name,file:item.destination,item}))];
-  assert.equal(entries.length,109);
+  assert.equal(entries.length,113);
   const seen=new Set();
   for(const {name,file,item} of entries) {
     const header=/^---\r?\n([\s\S]*?)^---[ \t]*\r?\n/m.exec(read(path.join(root,file)));

@@ -1,6 +1,6 @@
 # Discovery and enforcement evidence
 
-Documentation checked **2026-11-24**. All four marketplaces register `./plugins/<category>` for the 15 upstream categories plus `./local-skills` (`dotnet-enterprise-governance`) for the five local governance skills (including mandatory `shared-foundation-governance`). Each descriptor points to that package's skill directories. There is one canonical body per skill. Installation does not load a target's consent policy. Disable the old aggregate, update or reinstall cached plugins, and verify in a fresh target session.
+Documentation checked **2026-11-24**. All four marketplaces register `./plugins/<category>` for the 15 upstream categories plus `./local-skills` (`dotnet-enterprise-governance`) for the nine local governance skills (including mandatory `shared-foundation-governance`). Each descriptor points to that package's skill directories. There is one canonical body per skill. Installation does not load a target's consent policy. Disable the old aggregate, update or reinstall cached plugins, and verify in a fresh target session.
 
 ## Upstream and specification
 
