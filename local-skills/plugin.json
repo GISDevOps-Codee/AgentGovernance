@@ -1,12 +1,16 @@
 {
   "name": "dotnet-enterprise-governance",
-  "version": "2.2.0",
-  "description": "Governed local skills: mandatory Shared.Foundation v3.0.1 architecture, C# 15 & .NET 11 enterprise standards, advanced runtime patterns, ASP.NET Core Web API & SignalR governance, and security code audit",
+  "version": "2.3.0",
+  "description": "Governed local skills: mandatory Shared.Foundation v3.0.1 architecture, C# 15 & .NET 11 enterprise standards, modern C# 15 idioms, safety & performance, SOLID engineering principles, design & architecture patterns, advanced runtime patterns, ASP.NET Core Web API & SignalR governance, and security code audit",
   "skills": [
+    "./csharp-15-modern-idioms/",
+    "./csharp-15-safety-performance/",
+    "./design-and-architecture-patterns/",
     "./dotnet-advanced-runtime-patterns/",
     "./dotnet-aspnetcore-webapi-governance/",
     "./dotnet-csharp15-enterprise-governance/",
     "./dotnet-security-code-audit/",
+    "./engineering-principles-guardrails/",
     "./shared-foundation-governance/"
   ]
 }

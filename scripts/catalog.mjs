@@ -278,17 +278,37 @@ const intentProfiles = [
   {
     pattern: /\b(c#\s*15|csharp\s*15|\.net\s*11|net11\.0|union\b|closed\s+(?:class|record|hierarchy)|collection\s+expression|with\s*\(|extension\s+indexer|labeled\s+(?:break|continue)|fulljoin|memorystream|zstandard|iasyncstartupvalidator|clean\s+architecture|unit\s+of\s+work|iuow|iunitofwork|cqrs|repository\s+pattern|automapper|mapperly)\b/i,
     direct: ['shared-foundation-governance', 'dotnet-csharp15-enterprise-governance'],
-    supporting: ['csharp-expert', 'csharp-refactoring', 'dotnet-advanced-runtime-patterns', 'dotnet-aspnetcore-webapi-governance', 'dotnet-security-code-audit']
+    supporting: ['csharp-15-modern-idioms', 'csharp-15-safety-performance', 'engineering-principles-guardrails', 'design-and-architecture-patterns', 'csharp-expert', 'csharp-refactoring', 'dotnet-advanced-runtime-patterns', 'dotnet-aspnetcore-webapi-governance', 'dotnet-security-code-audit']
+  },
+  {
+    pattern: /\b(modern\s+idiom(?:s)?|primary\s+constructor(?:s)?|required\s+init|init\s+accessor|params\s+readonlyspan|raw\s+string\s+literal(?:s)?|extension\s+block(?:s)?|oneof|exhaustive\s+switch|cs8509|ide0410|file[- ]scoped\s+namespace)\b/i,
+    direct: ['csharp-15-modern-idioms', 'dotnet-csharp15-enterprise-governance'],
+    supporting: ['csharp-expert', 'csharp-refactoring', 'engineering-principles-guardrails']
+  },
+  {
+    pattern: /\b(unsafe\b|pointer\b|fixed\s*\(|searchvalues|loggermessage|jsonserializable|jsonserializercontext|generatedregex|sync[- ]over[- ]async|\.result\b|\.wait\s*\(|getawaiter\(\)\.getresult|async\s+void|cancellationtoken\s+propagation|ca1848|ca1870|ca2016|vsthrd002|vsthrd100|syslib1045)\b/i,
+    direct: ['csharp-15-safety-performance', 'dotnet-advanced-runtime-patterns'],
+    supporting: ['dotnet-csharp15-enterprise-governance', 'analyzing-dotnet-performance', 'dotnet-aot-compat']
+  },
+  {
+    pattern: /\b(solid\b|single\s+responsibility|\bsrp\b|open[- /]closed|\bocp\b|liskov|\blsp\b|interface\s+segregation|\bisp\b|dependency\s+inversion|\bdip\b|yagni\b|rule\s+of\s+three|dry\s+vs|\bkiss\b|cognitive\s+complexity|law\s+of\s+demeter|composition\s+over\s+inheritance|god\s+class|code\s+smell(?:s)?)\b/i,
+    direct: ['engineering-principles-guardrails'],
+    supporting: ['design-and-architecture-patterns', 'csharp-15-modern-idioms', 'csharp-refactoring', 'dotnet-csharp15-enterprise-governance']
+  },
+  {
+    pattern: /\b(hexagonal|ports?\s+and\s+adapters?|vertical\s+slice(?:s)?|gang\s+of\s+four|\bgof\b|strategy\s+pattern|decorator\s+pattern|adapter\s+pattern|chain\s+of\s+responsibility|factory\s+pattern|builder\s+pattern|observer\s+pattern|domain\s+event(?:s)?|transactional\s+outbox|\boutbox\b|idempoten(?:t|cy)|iidempotentcommand|circuit\s+breaker|exponential\s+backoff|standardresiliencehandler|resilience\s+pipeline|polly)\b/i,
+    direct: ['design-and-architecture-patterns'],
+    supporting: ['engineering-principles-guardrails', 'dotnet-csharp15-enterprise-governance', 'dotnet-aspnetcore-webapi-governance']
   },
   {
     pattern: /\b(migrat(?:e|ion|ing)|upgrade|retarget|net10\.0\s*(?:to|->)\s*net11\.0|\.net\s*10\s*(?:to|->)\s*\.net\s*11|breaking\s+change)\b/i,
     direct: ['migrate-dotnet10-to-dotnet11', 'dotnet-csharp15-enterprise-governance'],
-    supporting: ['dotnet-breaking-changes', 'dotnet-aot-compat', 'migrate-nullable-references', 'dotnet-security-code-audit']
+    supporting: ['csharp-15-modern-idioms', 'csharp-15-safety-performance', 'dotnet-breaking-changes', 'dotnet-aot-compat', 'migrate-nullable-references', 'dotnet-security-code-audit']
   },
   {
     pattern: /\b(span|memory<|stackalloc|arraypool|memorypool|simd|vector(?:ization|128|256|512)?|tensorprimitives|aot|native\s*aot|trim(?:ming)?|pinvoke|libraryimport|high[- ]throughput|zero[- ]allocation|performance|benchmark|allocat(?:e|ion))\b/i,
     direct: ['dotnet-advanced-runtime-patterns', 'vectorization', 'analyzing-dotnet-performance'],
-    supporting: ['dotnet-aot-compat', 'microbenchmarking', 'dotnet-pinvoke', 'dotnet-csharp15-enterprise-governance']
+    supporting: ['csharp-15-safety-performance', 'dotnet-aot-compat', 'microbenchmarking', 'dotnet-pinvoke', 'dotnet-csharp15-enterprise-governance']
   },
   {
     pattern: /\b(web\s*api|minimal\s*api|controller|endpoint|openapi|swagger|problemdetails|rate\s*limit(?:ing)?|signalr|hub|asyncvalidation|iasyncvalidatableobject|http\s*api|rest\s*api|dbcontext)\b/i,
@@ -337,10 +357,14 @@ export function rankSkillsForPrompt(catalog, prompt, options = {}) {
     }
   }
 
-  // If the prompt is a general .NET edit/refactor/review without a narrower match, surface mandatory Shared.Foundation + the core 4 governance pillars
+  // If the prompt is a general .NET edit/refactor/review without a narrower match, surface mandatory Shared.Foundation + the core governance pillars
   if (directBoost.size === 0 && /\b(edit|refactor|review|implement|add|update|fix|create|build|start|scaffold|\.cs\b|\.csproj\b|\.sln\b|\.slnx\b|\.net|c#)\b/i.test(promptText)) {
     directBoost.add('shared-foundation-governance');
     directBoost.add('dotnet-csharp15-enterprise-governance');
+    supportBoost.add('csharp-15-modern-idioms');
+    supportBoost.add('csharp-15-safety-performance');
+    supportBoost.add('engineering-principles-guardrails');
+    supportBoost.add('design-and-architecture-patterns');
     supportBoost.add('dotnet-advanced-runtime-patterns');
     supportBoost.add('dotnet-aspnetcore-webapi-governance');
     supportBoost.add('dotnet-security-code-audit');
