@@ -17,7 +17,7 @@ metadata:
 Guide structural system design, service scaffolding, tactical Gang-of-Four (GoF) pattern selection, and distributed resilience in `.NET 11` and `C# 15` **without pattern over-engineering**.
 
 > **Precedence & Companion Skills:**
-> - **Mandatory `Shared.Foundation` Precedence ([shared-foundation-governance](../shared-foundation-governance/SKILL.md) §1 & §3):** On `Shared.Foundation` v3.0.1 services, always use `_unitOfWork.Repository<T>()` (`IGenericRepository<T>`), `_unitOfWork.RawSql` (`IRawSqlExecutor`), `AddSharedFoundation` MediatR pipeline behaviors (`LoggingBehavior`, `CachingBehavior`, `ValidationBehavior`, `IdempotencyBehavior`, `TransactionBehavior`), `IMessageBus` (MassTransit 9), and `GlobalExceptionMiddleware` rather than inventing duplicate custom infrastructure abstractions.
+> - **Mandatory `Shared.Foundation` Precedence ([shared-foundation-governance](../shared-foundation-governance/SKILL.md) §1 & §3):** On `SharedFoundation` (`Shared.Foundation`) v4.0.1 services, always use `_unitOfWork.Repository<T>()` (`IGenericRepository<T>`), `_unitOfWork.RawSql` (`IRawSqlExecutor`), `AddSharedFoundation` MediatR pipeline behaviors (`LoggingBehavior`, `CachingBehavior`, `ValidationBehavior`, `IdempotencyBehavior`, `TransactionBehavior`), `IMessageBus` (MassTransit 8.5.12), and `GlobalExceptionMiddleware` rather than inventing duplicate custom infrastructure abstractions.
 > - Cross-reference [engineering-principles-guardrails](../engineering-principles-guardrails/SKILL.md) (SOLID/YAGNI/KISS thresholds), [dotnet-csharp15-enterprise-governance](../dotnet-csharp15-enterprise-governance/SKILL.md), and [dotnet-aspnetcore-webapi-governance](../dotnet-aspnetcore-webapi-governance/SKILL.md).
 
 ---
@@ -123,7 +123,7 @@ public sealed class LegacyEndorsementService(PricingDbContext db, IBus bus)
     }
 }
 
-// AFTER (.NET 11 / C# 15 + Shared.Foundation 3.0.1):
+// AFTER (.NET 11 / C# 15 + SharedFoundation 4.0.1):
 // - CQRS Query uses AsNoTracking() + SQL projection via IGenericRepository<T>.GetQueryable()
 // - Command implements IIdempotentCommand (handled by IdempotencyBehavior)
 // - State change + IMessageBus.PublishAsync execute atomically inside TransactionBehavior + EF Outbox

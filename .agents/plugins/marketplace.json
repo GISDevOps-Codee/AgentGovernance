@@ -160,7 +160,7 @@
     {
       "name": "dotnet-enterprise-governance",
       "source": "./local-skills",
-      "description": "Governed local skills: mandatory Shared.Foundation v3.0.1 architecture, C# 15 & .NET 11 enterprise standards, modern C# 15 idioms, safety & performance, SOLID engineering principles, design & architecture patterns, advanced runtime patterns, ASP.NET Core Web API & SignalR governance, and security code audit",
+      "description": "Governed local skills: mandatory SharedFoundation v4.0.1 architecture, C# 15 & .NET 11 enterprise standards, modern C# 15 idioms, safety & performance, SOLID engineering principles, design & architecture patterns, advanced runtime patterns, ASP.NET Core Web API & SignalR governance, and security code audit",
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"

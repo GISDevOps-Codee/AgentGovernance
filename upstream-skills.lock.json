@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "packagingRevision": 2,
   "repository": "https://github.com/dotnet/skills.git",
-  "commit": "a273ceb823340c260b796ef49113b399430472a9",
+  "commit": "bc7ba54cc14f84b74d7764b36994c2d3be97ba98",
   "categories": {
     "dotnet": 5,
     "dotnet-aspnetcore": 2,
@@ -14,7 +14,7 @@
     "dotnet-test": 24,
     "dotnet-test-migration": 6,
     "dotnet-ai": 1,
-    "dotnet-blazor": 10,
+    "dotnet-blazor": 11,
     "dotnet-maui": 8,
     "dotnet-winforms": 1,
     "dotnet-template-engine": 6,
@@ -170,6 +170,16 @@
         "display-title-v1"
       ]
     },
+    "add-aspire-to-blazor": {
+      "category": "dotnet-blazor",
+      "source": "plugins/dotnet-blazor/skills/add-aspire-to-blazor/SKILL.md",
+      "destination": "plugins/dotnet-blazor/skills/add-aspire-to-blazor/SKILL.md",
+      "upstreamSha256": "863bfad0007de3974fd44bb55f96a727a4b369836a7076abf4fd308c9f700bd1",
+      "transformations": [
+        "description-discriminators-v1",
+        "display-title-v1"
+      ]
+    },
     "author-component": {
       "category": "dotnet-blazor",
       "source": "plugins/dotnet-blazor/skills/author-component/SKILL.md",
@@ -214,7 +224,7 @@
       "category": "dotnet-blazor",
       "source": "plugins/dotnet-blazor/skills/create-blazor-project/SKILL.md",
       "destination": "plugins/dotnet-blazor/skills/create-blazor-project/SKILL.md",
-      "upstreamSha256": "5157cd17070468aa1c3e9244f98a3a2a991b50ef0dbdd074387eb61e13c5e813",
+      "upstreamSha256": "95cfd307097329dcff550ff7332458177b9450f74a38aac6c234a386187a6a46",
       "transformations": [
         "description-discriminators-v1",
         "display-title-v1"
@@ -224,7 +234,7 @@
       "category": "dotnet-blazor",
       "source": "plugins/dotnet-blazor/skills/fetch-and-send-data/SKILL.md",
       "destination": "plugins/dotnet-blazor/skills/fetch-and-send-data/SKILL.md",
-      "upstreamSha256": "7af26f6f75d8f9521c9d54240f18a75d8bf5dad8d659041aeaf930b9bc42d98f",
+      "upstreamSha256": "58a9bc60e8dc1698816157723bf35b8f250eb32e34005f1456546b30eab80c27",
       "transformations": [
         "description-discriminators-v1",
         "display-title-v1"
@@ -750,7 +760,7 @@
       "category": "dotnet-test-migration",
       "source": "plugins/dotnet-test-migration/skills/migrate-xunit-to-mstest/SKILL.md",
       "destination": "plugins/dotnet-test-migration/skills/migrate-xunit-to-mstest/SKILL.md",
-      "upstreamSha256": "e43e9a0be7389e1baa2260e6f42fd51b3fd2310ee7d090988429247e6e1cf9ec",
+      "upstreamSha256": "cd13ffce2d8ddacb79a2601396bb5d19bb089b1e66384a2d03516ba26615b4dd",
       "transformations": [
         "description-discriminators-v1",
         "display-title-v1"
@@ -910,7 +920,7 @@
       "category": "dotnet-test",
       "source": "plugins/dotnet-test/skills/run-tests/SKILL.md",
       "destination": "plugins/dotnet-test/skills/run-tests/SKILL.md",
-      "upstreamSha256": "7b9698bb5c1f172ca35695dc3b614957c2cb8badf7b230a4b8118d173650fe2b",
+      "upstreamSha256": "165cd19aa7bfcfb0c21dcd57b70c8a92d9ee7c17c0889dfda4f4b037832c8a1e",
       "transformations": [
         "description-discriminators-v1",
         "display-title-v1"
@@ -1265,6 +1275,26 @@
       "sha256": "7901e790c9f6f000e434c87a2ebdea8d10a9abb0ba1753bbdd4c9679184714d9",
       "mode": "100644"
     },
+    "plugins/dotnet-blazor/skills/add-aspire-to-blazor/SKILL.md": {
+      "sha256": "fa6549ffadab45e99299fdab97f7634e58de29ef9eed6c5fef2ed1a67d8e747d",
+      "mode": "100644"
+    },
+    "plugins/dotnet-blazor/skills/add-aspire-to-blazor/references/hosted-webapp.md": {
+      "sha256": "680aa60e22acf4fa1d414aa11eb4cbaf330c90ab4411b879a73d8008debc48ca",
+      "mode": "100644"
+    },
+    "plugins/dotnet-blazor/skills/add-aspire-to-blazor/references/standalone-gateway.md": {
+      "sha256": "090cb6a5c5f44685d9e4a7f8414f89df3296286d2ad8394975907cee4e1c1229",
+      "mode": "100644"
+    },
+    "plugins/dotnet-blazor/skills/add-aspire-to-blazor/references/troubleshooting.md": {
+      "sha256": "4149986cc0b87e8b6bdbf458d4cfb4529aa462901a79e177cd2f5312606ca2c1",
+      "mode": "100644"
+    },
+    "plugins/dotnet-blazor/skills/add-aspire-to-blazor/references/wasm-client.md": {
+      "sha256": "60eb2aac5062675dba171848ddc8ec4e788abf71eb3033d926678ee4521b197c",
+      "mode": "100644"
+    },
     "plugins/dotnet-blazor/skills/author-component/SKILL.md": {
       "sha256": "2ac1fbae29cd3f53cd29bf0234777bbcb1682d5fd27771d5d677b8db018bbe6c",
       "mode": "100644"
@@ -1294,7 +1324,7 @@
       "mode": "100644"
     },
     "plugins/dotnet-blazor/skills/create-blazor-project/SKILL.md": {
-      "sha256": "a09c490016c38dec040079de8f711782b6c7ff5928f39699744d363e45cb9b96",
+      "sha256": "cbaac2b6b98be40460198c69162c5b07beae59edc089a4e1a652e9efbd6f9823",
       "mode": "100644"
     },
     "plugins/dotnet-blazor/skills/create-blazor-project/assets/agents-md/auto-global.md": {
@@ -1326,7 +1356,7 @@
       "mode": "100644"
     },
     "plugins/dotnet-blazor/skills/fetch-and-send-data/SKILL.md": {
-      "sha256": "c8375cacd1a66392bb6f97dd79cffa68eefd21d44aea609605fe81bc5c7e281f",
+      "sha256": "cdcf452f8affe75ebf6680a903fbe090af2ca1a0d05be28a9c45382648312296",
       "mode": "100644"
     },
     "plugins/dotnet-blazor/skills/plan-ui-change/SKILL.md": {
@@ -1774,11 +1804,11 @@
       "mode": "100644"
     },
     "plugins/dotnet-test-migration/skills/migrate-xunit-to-mstest/SKILL.md": {
-      "sha256": "577fc8d7ff05b924ffee71ed873ee7f0885594d9b4926505a0c2fb7fc6107565",
+      "sha256": "b96992f599e1b3d00b79017b2aaea1458d91857a30c480865f5416f05edb2889",
       "mode": "100644"
     },
     "plugins/dotnet-test-migration/skills/migrate-xunit-to-mstest/references/mapping-cheatsheet.md": {
-      "sha256": "31ada82f76f2b8a24cbd60f6d553f23c2e2307bab4a7eea93c9cba1b26ae8ae2",
+      "sha256": "fe4fce422db27b4a2bffe8d5d2a15ca53be644b770af7094d446b9181f473da0",
       "mode": "100644"
     },
     "plugins/dotnet-test-migration/skills/migrate-xunit-to-xunit-v3/SKILL.md": {
@@ -1970,7 +2000,7 @@
       "mode": "100644"
     },
     "plugins/dotnet-test/skills/run-tests/SKILL.md": {
-      "sha256": "b8dba580ec89a78d7334f9c9bae730bb07ae05f962c683165fd27debb3559611",
+      "sha256": "a73010fd4a9226d937b81597e5479bfe994662dcb34ab2b963ef00f86a5e4f26",
       "mode": "100644"
     },
     "plugins/dotnet-test/skills/scaffold-dotnet-test-project/SKILL.md": {
@@ -2234,7 +2264,7 @@
       "mode": "100644"
     },
     "plugins/dotnet/skills/csharp-expert/references/dotnet-skills-marketplace.md": {
-      "sha256": "e41fa64545d59b6c51fe91edcd2f5bbe20fc0e5d92edba79c792fac8540aad19",
+      "sha256": "89295f23219b84b001f30da7c2e43c1d81a139d77bbe14f13336578a013668bb",
       "mode": "100644"
     },
     "plugins/dotnet/skills/csharp-refactoring/SKILL.md": {
@@ -2322,19 +2352,19 @@
       "mode": "100644"
     },
     "plugins/dotnet/plugin.json": {
-      "sha256": "7ee8291a986850ea54bea3a24b390a11115159e133f1932b52a837d538c30f06",
+      "sha256": "b4deedb1b4b77a9213058e782c6b820ac049d7bb37488e037b42260daa2abc3e",
       "mode": "100644"
     },
     "plugins/dotnet/.claude-plugin/plugin.json": {
-      "sha256": "7ee8291a986850ea54bea3a24b390a11115159e133f1932b52a837d538c30f06",
+      "sha256": "b4deedb1b4b77a9213058e782c6b820ac049d7bb37488e037b42260daa2abc3e",
       "mode": "100644"
     },
     "plugins/dotnet/.codex-plugin/plugin.json": {
-      "sha256": "7ee8291a986850ea54bea3a24b390a11115159e133f1932b52a837d538c30f06",
+      "sha256": "b4deedb1b4b77a9213058e782c6b820ac049d7bb37488e037b42260daa2abc3e",
       "mode": "100644"
     },
     "plugins/dotnet/.cursor-plugin/plugin.json": {
-      "sha256": "7ee8291a986850ea54bea3a24b390a11115159e133f1932b52a837d538c30f06",
+      "sha256": "b4deedb1b4b77a9213058e782c6b820ac049d7bb37488e037b42260daa2abc3e",
       "mode": "100644"
     },
     "plugins/dotnet/version.json": {
@@ -2418,19 +2448,19 @@
       "mode": "100644"
     },
     "plugins/dotnet-msbuild/plugin.json": {
-      "sha256": "ca66df11a2bbf23b841206eb06d357b47370cdb59e8a541d2a991250db73b373",
+      "sha256": "aad1a3fdcd6ad8bcb9fa23a08a807c260826c8d4bb18459b54d77dab11d9470d",
       "mode": "100644"
     },
     "plugins/dotnet-msbuild/.claude-plugin/plugin.json": {
-      "sha256": "ca66df11a2bbf23b841206eb06d357b47370cdb59e8a541d2a991250db73b373",
+      "sha256": "aad1a3fdcd6ad8bcb9fa23a08a807c260826c8d4bb18459b54d77dab11d9470d",
       "mode": "100644"
     },
     "plugins/dotnet-msbuild/.codex-plugin/plugin.json": {
-      "sha256": "ca66df11a2bbf23b841206eb06d357b47370cdb59e8a541d2a991250db73b373",
+      "sha256": "aad1a3fdcd6ad8bcb9fa23a08a807c260826c8d4bb18459b54d77dab11d9470d",
       "mode": "100644"
     },
     "plugins/dotnet-msbuild/.cursor-plugin/plugin.json": {
-      "sha256": "ca66df11a2bbf23b841206eb06d357b47370cdb59e8a541d2a991250db73b373",
+      "sha256": "aad1a3fdcd6ad8bcb9fa23a08a807c260826c8d4bb18459b54d77dab11d9470d",
       "mode": "100644"
     },
     "plugins/dotnet-msbuild/version.json": {
@@ -2490,19 +2520,19 @@
       "mode": "100644"
     },
     "plugins/dotnet-test/plugin.json": {
-      "sha256": "3afef118fa617d34d20bb314961122eb9634a586fa2f48d1e85aec9926363dac",
+      "sha256": "e2c2bb286bcacd04a1c735dd7e29b96c2dea70dccedc88ea75821fec8111b72f",
       "mode": "100644"
     },
     "plugins/dotnet-test/.claude-plugin/plugin.json": {
-      "sha256": "3afef118fa617d34d20bb314961122eb9634a586fa2f48d1e85aec9926363dac",
+      "sha256": "e2c2bb286bcacd04a1c735dd7e29b96c2dea70dccedc88ea75821fec8111b72f",
       "mode": "100644"
     },
     "plugins/dotnet-test/.codex-plugin/plugin.json": {
-      "sha256": "3afef118fa617d34d20bb314961122eb9634a586fa2f48d1e85aec9926363dac",
+      "sha256": "e2c2bb286bcacd04a1c735dd7e29b96c2dea70dccedc88ea75821fec8111b72f",
       "mode": "100644"
     },
     "plugins/dotnet-test/.cursor-plugin/plugin.json": {
-      "sha256": "3afef118fa617d34d20bb314961122eb9634a586fa2f48d1e85aec9926363dac",
+      "sha256": "e2c2bb286bcacd04a1c735dd7e29b96c2dea70dccedc88ea75821fec8111b72f",
       "mode": "100644"
     },
     "plugins/dotnet-test/version.json": {
@@ -2514,19 +2544,19 @@
       "mode": "100644"
     },
     "plugins/dotnet-test-migration/plugin.json": {
-      "sha256": "a3f2cefbe3ecb0217a8e9cf5ce27b0959f47f9b40db4644b864e2dcb476a7f0d",
+      "sha256": "0c16565b4c6a31acfde726fbb6f13bc22d9788ae84fffcf9167e78c61879f172",
       "mode": "100644"
     },
     "plugins/dotnet-test-migration/.claude-plugin/plugin.json": {
-      "sha256": "a3f2cefbe3ecb0217a8e9cf5ce27b0959f47f9b40db4644b864e2dcb476a7f0d",
+      "sha256": "0c16565b4c6a31acfde726fbb6f13bc22d9788ae84fffcf9167e78c61879f172",
       "mode": "100644"
     },
     "plugins/dotnet-test-migration/.codex-plugin/plugin.json": {
-      "sha256": "a3f2cefbe3ecb0217a8e9cf5ce27b0959f47f9b40db4644b864e2dcb476a7f0d",
+      "sha256": "0c16565b4c6a31acfde726fbb6f13bc22d9788ae84fffcf9167e78c61879f172",
       "mode": "100644"
     },
     "plugins/dotnet-test-migration/.cursor-plugin/plugin.json": {
-      "sha256": "a3f2cefbe3ecb0217a8e9cf5ce27b0959f47f9b40db4644b864e2dcb476a7f0d",
+      "sha256": "0c16565b4c6a31acfde726fbb6f13bc22d9788ae84fffcf9167e78c61879f172",
       "mode": "100644"
     },
     "plugins/dotnet-test-migration/version.json": {
@@ -2562,19 +2592,19 @@
       "mode": "100644"
     },
     "plugins/dotnet-blazor/plugin.json": {
-      "sha256": "125d449b4c92270deb67174a9386f6a5285845b7fab98abdd0dca35e01249639",
+      "sha256": "37d78f7cd9af28af08d8a8aae6e4209b7a7446b92d5f17ac199081bb453b6110",
       "mode": "100644"
     },
     "plugins/dotnet-blazor/.claude-plugin/plugin.json": {
-      "sha256": "125d449b4c92270deb67174a9386f6a5285845b7fab98abdd0dca35e01249639",
+      "sha256": "37d78f7cd9af28af08d8a8aae6e4209b7a7446b92d5f17ac199081bb453b6110",
       "mode": "100644"
     },
     "plugins/dotnet-blazor/.codex-plugin/plugin.json": {
-      "sha256": "125d449b4c92270deb67174a9386f6a5285845b7fab98abdd0dca35e01249639",
+      "sha256": "37d78f7cd9af28af08d8a8aae6e4209b7a7446b92d5f17ac199081bb453b6110",
       "mode": "100644"
     },
     "plugins/dotnet-blazor/.cursor-plugin/plugin.json": {
-      "sha256": "125d449b4c92270deb67174a9386f6a5285845b7fab98abdd0dca35e01249639",
+      "sha256": "37d78f7cd9af28af08d8a8aae6e4209b7a7446b92d5f17ac199081bb453b6110",
       "mode": "100644"
     },
     "plugins/dotnet-blazor/version.json": {
@@ -2582,7 +2612,7 @@
       "mode": "100644"
     },
     "plugins/dotnet-blazor/README.md": {
-      "sha256": "29a6eda223f746d337b99c05a9fa321378a0a21ffbc650a45811d43ed2519b0f",
+      "sha256": "a5dcab32118482c62590c6c8cad12ff4b5090f4cec68da787df62ac5deb3f0cd",
       "mode": "100644"
     },
     "plugins/dotnet-maui/plugin.json": {
@@ -2682,9 +2712,9 @@
       "mode": "100644"
     },
     "SKILL-INDEX.md": {
-      "sha256": "cf20abd7dca9e8cbd0825c544e53f47df5acff7583e86df5e910ad7ab3fb5b18",
+      "sha256": "5825fc71c2be40b787086e42467cb138952bae841eecc0b2b9b665db5d9880b6",
       "mode": "100644"
     }
   },
-  "integrity": "89c14e91b03861d959df2e64046ca4a5a0c85cea0b48efc77d8ef3282b8618c6"
+  "integrity": "c0d275aad94dd5364a5db7bc233d71ac399aeb8004e1e0c8b3c92e6a3c3fecf8"
 }

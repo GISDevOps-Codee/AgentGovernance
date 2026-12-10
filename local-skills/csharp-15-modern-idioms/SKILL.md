@@ -17,7 +17,7 @@ metadata:
 Guide the authoring, modernization, and review of `.cs` files targeting **`.NET 11` (`net11.0`)** and **`C# 15` (`LangVersion` `15.0`)**.
 
 > **Precedence & Companion Skills:**
-> - Whenever a generic idiom conflicts with a `Shared.Foundation` v3.0.1 contract (`Result<T>`, `IGenericRepository<T>`, `IUnitOfWork`, `GlobalExceptionMiddleware`, or additive `DependencyGraph` V1 contracts), **[shared-foundation-governance](../shared-foundation-governance/SKILL.md) strictly takes precedence**.
+> - Whenever a generic idiom conflicts with a `SharedFoundation` (`Shared.Foundation`) v4.0.1 contract (`Result<T>`, `IGenericRepository<T>`, `IUnitOfWork`, `GlobalExceptionMiddleware`, or additive cross-service integration contracts), **[shared-foundation-governance](../shared-foundation-governance/SKILL.md) strictly takes precedence**.
 > - Cross-reference [dotnet-csharp15-enterprise-governance](../dotnet-csharp15-enterprise-governance/SKILL.md) (§2.1–2.9 for enterprise architecture integration), [csharp-15-safety-performance](../csharp-15-safety-performance/SKILL.md) (for `unsafe`, spans, and AOT), [csharp-expert](../../plugins/dotnet/skills/csharp-expert/SKILL.md), and [csharp-refactoring](../../plugins/dotnet/skills/csharp-refactoring/SKILL.md).
 
 ---

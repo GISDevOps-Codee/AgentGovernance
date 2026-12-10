@@ -67,6 +67,7 @@ export const displayTitles = {
   'technology-selection': '.NET AI & ML Technology Selection',
   'convert-blazor-server-to-webapp': 'Convert Blazor Server to Blazor Web App',
   'dotnet-webapi': 'ASP.NET Core Web API Endpoints',
+  'add-aspire-to-blazor': 'Add Aspire to Blazor',
   'author-component': 'Author Blazor Components',
   'collect-user-input': 'Blazor Forms & User Input',
   'configure-auth': 'Configure Blazor Authentication & Authorization',
