@@ -17,15 +17,28 @@ $references = Join-Path $skill 'references'
 $settings = [System.Xml.XmlReaderSettings]::new()
 $settings.DtdProcessing = 'Prohibit'
 $settings.XmlResolver = $null
-$reader = [System.Xml.XmlReader]::Create((Join-Path $source $ProjectFile), $settings)
-try {
-    $project = [System.Xml.XmlDocument]::new()
-    $project.XmlResolver = $null
-    $project.Load($reader)
-} finally { $reader.Dispose() }
 
+function Read-SafeXml([string]$Path) {
+    $xmlReader = [System.Xml.XmlReader]::Create($Path, $settings)
+    try {
+        $doc = [System.Xml.XmlDocument]::new()
+        $doc.XmlResolver = $null
+        $doc.Load($xmlReader)
+        return $doc
+    } finally { $xmlReader.Dispose() }
+}
+
+$project = Read-SafeXml (Join-Path $source $ProjectFile)
 $versions = @($project.SelectNodes('/Project/PropertyGroup/PackageVersion'))
 if (!$versions.Count) { $versions = @($project.SelectNodes('/Project/PropertyGroup/Version')) }
+if (!$versions.Count) {
+    $propsPath = Join-Path $source 'Directory.Build.props'
+    if (Test-Path -LiteralPath $propsPath) {
+        $props = Read-SafeXml $propsPath
+        $versions = @($props.SelectNodes('/Project/PropertyGroup/PackageVersion'))
+        if (!$versions.Count) { $versions = @($props.SelectNodes('/Project/PropertyGroup/Version')) }
+    }
+}
 if ($versions.Count -ne 1 -or $versions[0].HasAttribute('Condition') -or $versions[0].ParentNode.HasAttribute('Condition')) {
     throw 'Expected one unconditional, literal package version.'
 }
@@ -38,6 +51,12 @@ if ($header.Count -ne 3 -or $header[1] -notmatch '(?m)^  foundation_version: "([
 $reviewed = $Matches[1]
 if ($version -cne $reviewed) { Write-Warning "Docs: $version; reviewed architecture rules: $reviewed. Review this difference before merging." }
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
+if (!$PSBoundParameters.ContainsKey('UserGuide') -and !(Test-Path -LiteralPath (Join-Path $source $UserGuide)) -and (Test-Path -LiteralPath (Join-Path $source 'docs/UserGuide.md'))) {
+    $UserGuide = 'docs/UserGuide.md'
+}
+if (!$PSBoundParameters.ContainsKey('Overview') -and !(Test-Path -LiteralPath (Join-Path $source $Overview)) -and (Test-Path -LiteralPath (Join-Path $source 'docs/ProjectOverview.md'))) {
+    $Overview = 'docs/ProjectOverview.md'
+}
 $files = [ordered]@{}
 foreach ($entry in @(@('USAGE_GUIDE.md', $UserGuide), @('PROJECT_OVERVIEW.md', $Overview))) {
     $text = [IO.File]::ReadAllText((Join-Path $source $entry[1]), $utf8)

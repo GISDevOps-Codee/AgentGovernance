@@ -5,7 +5,8 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "catalog": "node scripts/catalog.mjs"
+    "catalog": "node scripts/catalog.mjs",
+    "sync:foundation-docs": "node scripts/sync-shared-foundation-docs.mjs"
   },
   "dependencies": { "yaml": "2.8.4" }
 }

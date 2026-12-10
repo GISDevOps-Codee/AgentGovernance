@@ -102,8 +102,9 @@ test('local enterprise skills stay verbatim, valid, and discoverable across upst
   const sharedFoundation=read(path.join(root,'local-skills/shared-foundation-governance/SKILL.md'));
   for(const required of [
     'alwaysApply: true',
+    'SharedFoundation',
     'Shared.Foundation',
-    '3.0.1',
+    '4.0.1',
     'net11.0',
     'IGenericRepository<T>',
     'IUnitOfWork',
@@ -116,6 +117,9 @@ test('local enterprise skills stay verbatim, valid, and discoverable across upst
     'LUCKYPENNY_LICENSE_KEY',
     'Aspose.Cells',
     '23.5.0',
+    'MassTransit',
+    '8.5.12',
+    'AddBuildingBlocksSpatial',
     'LoggingBehavior',
     'CachingBehavior',
     'ValidationBehavior',
@@ -200,7 +204,7 @@ test('static consent contract, interactive skill checklist gate, cloud bootstrap
   assert.deepEqual(JSON.parse(read(path.join(root,'dotnet-workspace.code-workspace'))).folders.map(folder=>folder.path),['../TargetApplication','.']);
 
   const catalog=discoverSkills(root);
-  assert.equal(catalog.length,113);
+  assert.equal(catalog.length,114);
   assert.ok(catalog.every(entry=>!entry.description.includes('\n') && entry.summary.length>0 && !('body' in entry)));
   const sfEntry=catalog.find(entry=>entry.name==='shared-foundation-governance');
   assert.ok(sfEntry && sfEntry.alwaysApply===true && sfEntry.mandatory===true);
@@ -276,7 +280,7 @@ test('static consent contract, interactive skill checklist gate, cloud bootstrap
 test('every skill declares a valid human-readable title alongside its slug',()=>{
   const lock=JSON.parse(read(path.join(root,'upstream-skills.lock.json')));
   const entries=[...localSkills.map(item=>({name:item.name,file:item.path})),...Object.entries(lock.skills).map(([name,item])=>({name,file:item.destination,item}))];
-  assert.equal(entries.length,113);
+  assert.equal(entries.length,114);
   const seen=new Set();
   for(const {name,file,item} of entries) {
     const header=/^---\r?\n([\s\S]*?)^---[ \t]*\r?\n/m.exec(read(path.join(root,file)));

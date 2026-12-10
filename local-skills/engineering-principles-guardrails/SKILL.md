@@ -17,7 +17,7 @@ metadata:
 Enforce measurable, non-vague software engineering principles (SOLID, YAGNI, DRY vs. WET, KISS, Composition over Inheritance, and Law of Demeter) during feature design, refactoring, and automated PR reviews.
 
 > **Precedence & Companion Skills:**
-> - **Mandatory `Shared.Foundation` Override ([shared-foundation-governance](../shared-foundation-governance/SKILL.md) §1.3 & §3):** Never apply ISP or YAGNI to split or replace `Shared.Foundation` v3.0.1 canonical abstractions (`IUnitOfWork`, `IGenericRepository<T>`, `IRawSqlExecutor`, `IMessageBus`, `ICacheService`), and never invent custom per-entity `IOrderRepository` interfaces when `_unitOfWork.Repository<T>()` satisfies the persistence need.
+> - **Mandatory `Shared.Foundation` Override ([shared-foundation-governance](../shared-foundation-governance/SKILL.md) §1.3 & §3):** Never apply ISP or YAGNI to split or replace `SharedFoundation` (`Shared.Foundation`) v4.0.1 canonical abstractions (`IUnitOfWork`, `IGenericRepository<T>`, `IRawSqlExecutor`, `IMessageBus`, `ICacheService`, `ISpatialService`), and never invent custom per-entity `IOrderRepository` interfaces when `_unitOfWork.Repository<T>()` satisfies the persistence need.
 > - Cross-reference [design-and-architecture-patterns](../design-and-architecture-patterns/SKILL.md) (for Strategy, Decorator, CQRS, and Clean Architecture boundaries), [csharp-15-modern-idioms](../csharp-15-modern-idioms/SKILL.md) (for `union`, `closed`, and labeled `break`/`continue`), and [csharp-refactoring](../../plugins/dotnet/skills/csharp-refactoring/SKILL.md).
 
 ---
@@ -99,7 +99,7 @@ public sealed class LegacyQuoteSubmissionService(
     }
 }
 
-// AFTER (.NET 11 / C# 15 + Shared.Foundation 3.0.1):
+// AFTER (.NET 11 / C# 15 + SharedFoundation 4.0.1):
 // - SRP: Pure domain calculation separated from handler orchestration (3 constructor dependencies <= 4 limit)
 // - DIP: Uses IUnitOfWork + IMessageBus ports (zero DbContext or HttpClient in Application)
 // - KISS: Flat guard clauses (<= 1 nesting level, < 30 lines)

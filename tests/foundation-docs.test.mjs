@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { syncSharedFoundationDocs } from '../scripts/sync-shared-foundation-docs.mjs';
 
 const scripts = fileURLToPath(new URL('../scripts/', import.meta.url));
+const psExecutable = process.platform === 'win32' ? 'powershell.exe' : 'pwsh';
+const hasPowerShell = spawnSync(psExecutable, ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'], { stdio: 'ignore' }).error == null;
 const skill = 'local-skills/shared-foundation-governance';
 const references = `${skill}/references`;
 const write = (root, file, text) => {
@@ -20,37 +23,64 @@ function workspace(context) {
 }
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
-test('sync previews, copies deterministically and validates inputs before writing', context => {
+function runSyncContractAssertions(context, invokeSync) {
   const root = workspace(context);
   const project = version => write(root, 'package.xml', `<Project><PropertyGroup><PackageVersion>${version}</PackageVersion></PropertyGroup></Project>`);
-  project('3.0.2');
+  project('4.0.1');
   write(root, 'guide.md', 'User guide\r\n');
   write(root, 'overview.md', 'Overview\n');
-  write(root, `${skill}/SKILL.md`, '---\nmetadata:\n  foundation_version: "3.0.1"\n---\n');
-  const sync = (...args) => execFileSync(process.platform === 'win32' ? 'powershell.exe' : 'pwsh', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(scripts, 'sync-shared-foundation-docs.ps1'), '-SourceRoot', root, '-GovernanceRoot', root, '-ProjectFile', 'package.xml', '-UserGuide', 'guide.md', '-Overview', 'overview.md', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  assert.match(sync('-Check'), /3.0.1/);
+  write(root, `${skill}/SKILL.md`, '---\nmetadata:\n  foundation_version: "4.0.0"\n---\n');
+  const sync = (...args) => invokeSync(root, ...args);
+  assert.match(sync('-Check'), /4\.0\.0/);
   assert.ok(!fs.existsSync(path.join(root, references)));
-  sync('-ReleaseTag', 'refs/tags/v3.0.2');
+  sync('-ReleaseTag', 'refs/tags/v4.0.1');
   const guide = path.join(root, references, 'USAGE_GUIDE.md');
   assert.equal(fs.readFileSync(guide, 'utf8'), 'User guide\n');
   const modified = fs.statSync(guide).mtimeMs;
   sync();
   assert.equal(fs.statSync(guide).mtimeMs, modified);
-  project('3.0.3');
+  project('4.0.2');
   sync();
-  assert.equal(fs.readFileSync(path.join(root, references, 'version.yml'), 'utf8'), 'shared-foundation-version: 3.0.3\n');
+  assert.equal(fs.readFileSync(path.join(root, references, 'version.yml'), 'utf8'), 'shared-foundation-version: 4.0.2\n');
   assert.equal(fs.statSync(guide).mtimeMs, modified);
   write(root, 'guide.md', 'Revised\n');
   sync();
   assert.equal(fs.readFileSync(guide, 'utf8'), 'Revised\n');
+  write(root, 'package.xml', '<Project><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>');
+  write(root, 'Directory.Build.props', '<Project><PropertyGroup><Version>4.0.3</Version></PropertyGroup></Project>');
+  sync();
+  assert.equal(fs.readFileSync(path.join(root, references, 'version.yml'), 'utf8'), 'shared-foundation-version: 4.0.3\n');
   write(root, 'guide.md', 'Not validated yet\n');
   assert.throws(() => sync('-ReleaseTag', 'v9.0.0'));
   project('$(Unknown)');
   assert.throws(() => sync());
-  project('3.0.3');
+  project('4.0.3');
   fs.unlinkSync(path.join(root, 'overview.md'));
   assert.throws(() => sync());
   assert.equal(fs.readFileSync(guide, 'utf8'), 'Revised\n');
+}
+
+test('node sync previews, copies deterministically, supports Directory.Build.props and validates inputs before writing', context => {
+  runSyncContractAssertions(context, (root, ...args) => {
+    const check = args.includes('-Check');
+    const tagIdx = args.indexOf('-ReleaseTag');
+    const releaseTag = tagIdx >= 0 ? args[tagIdx + 1] : '';
+    return JSON.stringify(syncSharedFoundationDocs({
+      sourceRoot: root,
+      governanceRoot: root,
+      projectFile: 'package.xml',
+      userGuide: 'guide.md',
+      overview: 'overview.md',
+      releaseTag,
+      check
+    }));
+  });
+});
+
+test('powershell sync previews, copies deterministically and validates inputs before writing', { skip: !hasPowerShell }, context => {
+  runSyncContractAssertions(context, (root, ...args) =>
+    execFileSync(psExecutable, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(scripts, 'sync-shared-foundation-docs.ps1'), '-SourceRoot', root, '-GovernanceRoot', root, '-ProjectFile', 'package.xml', '-UserGuide', 'guide.md', '-Overview', 'overview.md', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  );
 });
 
 test('publisher retries a missing PR, reuses the branch and skips identical target contents', context => {

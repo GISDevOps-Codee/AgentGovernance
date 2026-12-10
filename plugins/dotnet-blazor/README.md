@@ -4,6 +4,7 @@ Skills for Blazor development: component authoring, interactivity, and web appli
 
 Install dotnet-blazor from the dotnet-governance marketplace. Installation does not grant consent to activate skills.
 
+- [Add Aspire to Blazor](skills/add-aspire-to-blazor/SKILL.md) (`add-aspire-to-blazor`)
 - [Author Blazor Components](skills/author-component/SKILL.md) (`author-component`)
 - [Blazor Forms & User Input](skills/collect-user-input/SKILL.md) (`collect-user-input`)
 - [Configure Blazor Authentication & Authorization](skills/configure-auth/SKILL.md) (`configure-auth`)

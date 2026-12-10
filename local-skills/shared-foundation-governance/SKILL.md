@@ -1,21 +1,21 @@
 ---
 name: shared-foundation-governance
 title: "Shared Foundation Governance"
-description: "Mandatory Shared.Foundation v3.0.1 (.NET 11 / C# 15) architectural governance, Clean Architecture boundaries, IUnitOfWork, IGenericRepository<T>, IRawSqlExecutor, MediatR CQRS behaviors, GlobalExceptionMiddleware, messaging, caching, Okta/SignalR, and ContractGate isolation. USE FOR: starting, creating, migrating, refactoring, or reviewing any .NET project or microservice; enforcing Shared.Foundation 3.0.1 contracts, strict DbContext prohibition in Application/API layers, IUnitOfWork and IGenericRepository<T> patterns, parameterized IRawSqlExecutor/IQueryProvider SQL, MediatR 15 pipeline behaviors, AutoMapper 17, MassTransit 9 IMessageBus, DependencyGraph V1 contracts, GlobalExceptionMiddleware, Redis caching, Okta/SignalR auth, Aspose.Cells 23.5.0 licensing, and SharedFoundation.ContractGate isolation with C# 15 and .NET 11. DO NOT USE FOR: non-.NET frontend-only Angular/TypeScript or pure Python repositories without .NET projects."
+description: "Mandatory SharedFoundation v4.0.1 (.NET 11 / C# 15) architectural governance, Clean Architecture boundaries, IUnitOfWork, IGenericRepository<T>, IRawSqlExecutor, MediatR CQRS behaviors, GlobalExceptionMiddleware, messaging, caching, spatial/GIS, Okta/SignalR, and OpenAPI isolation. USE FOR: starting, creating, migrating, refactoring, or reviewing any .NET project or microservice; enforcing SharedFoundation 4.0.1 (Shared.Foundation) contracts, strict DbContext prohibition in Application/API layers, IUnitOfWork and IGenericRepository<T> patterns, parameterized IRawSqlExecutor/IQueryProvider SQL, MediatR 15 pipeline behaviors, AutoMapper 17, MassTransit 8.5.12 IMessageBus, AddBuildingBlocksSpatial WGS 84 spatial value objects, GlobalExceptionMiddleware, Redis caching, Okta/SignalR auth, Aspose.Cells 23.5.0 licensing, and OpenAPI/ContractGate isolation with C# 15 and .NET 11. DO NOT USE FOR: non-.NET frontend-only Angular/TypeScript or pure Python repositories without .NET projects."
 alwaysApply: true
 license: MIT
 metadata:
-  version: "3.0.1"
-  foundation_version: "3.0.1"
+  version: "4.0.1"
+  foundation_version: "4.0.1"
   target_framework: "net11.0"
   language_version: "15.0"
   mandatory: "true"
   pillar: "shared-foundation-core"
   category: "dotnet"
-  signal: "MANDATORY on all .NET project starts/edits: Shared.Foundation 3.0.1 (net11.0 / C# 15) Clean Architecture, IUnitOfWork, IGenericRepository<T>, zero direct DbContext in Application/API, IRawSqlExecutor/IQueryProvider, MediatR 15 behaviors, GlobalExceptionMiddleware, MassTransit 9 IMessageBus, DependencyGraph V1, Redis, Okta/SignalR, Aspose 23.5.0, SharedFoundation.ContractGate"
+  signal: "MANDATORY on all .NET project starts/edits: SharedFoundation 4.0.1 (net11.0 / C# 15) Clean Architecture, IUnitOfWork, IGenericRepository<T>, zero direct DbContext in Application/API, IRawSqlExecutor/IQueryProvider, MediatR 15 behaviors, GlobalExceptionMiddleware, MassTransit 8.5.12 IMessageBus, AddBuildingBlocksSpatial, Redis, Okta/SignalR, Aspose 23.5.0"
 ---
 
-# `Shared.Foundation` v3.0.1 Unified Architectural Governance (`.NET 11` & `C# 15`)
+# `SharedFoundation` (`Shared.Foundation`) v4.0.1 Unified Architectural Governance (`.NET 11` & `C# 15`)
 
 After skill selection, consult the [User Guide](references/USAGE_GUIDE.md) and [Project Overview](references/PROJECT_OVERVIEW.md). Their [package version](references/version.yml) is tracked separately from the reviewed architecture rules below.
 
@@ -26,18 +26,19 @@ After skill selection, consult the [User Guide](references/USAGE_GUIDE.md) and [
 
 ## 1. Preserved `Shared.Foundation` Core Architecture & Abstractions (Non-Negotiable)
 
-### 1.1 NuGet Package & Target Framework Baseline (`v3.0.1` on `net11.0`)
+### 1.1 NuGet Package & Target Framework Baseline (`v4.0.1` on `net11.0`)
 1. **Required Package Baseline**:
-   - Consuming `.NET 11` services MUST target `<TargetFramework>net11.0</TargetFramework>` with `<LangVersion>15.0</LangVersion>`, `<Nullable>enable</Nullable>`, `<ImplicitUsings>enable</ImplicitUsings>`, and reference `Shared.Foundation` version **`3.0.1`**:
+   - Consuming `.NET 11` services MUST target `<TargetFramework>net11.0</TargetFramework>` with `<LangVersion>15.0</LangVersion>`, `<Nullable>enable</Nullable>`, `<ImplicitUsings>enable</ImplicitUsings>`, and reference `SharedFoundation` version **`4.0.1`** (root C# namespace remains `Shared.Foundation`):
      ```xml
-     <PackageReference Include="Shared.Foundation" Version="3.0.1" />
+     <PackageReference Include="SharedFoundation" Version="4.0.1" />
      ```
-   - Services that remain on `net10.0` MUST stay on `Shared.Foundation` `2.x` (`2.0.8`) until explicitly migrated to `net11.0` (see [migrate-dotnet10-to-dotnet11](../../plugins/dotnet-upgrade/skills/migrate-dotnet10-to-dotnet11/SKILL.md)).
-   - When modifying `Shared.Foundation` itself (`TAPS.BuildingBlocks`), keep all public APIs backward compatible (or bump the major version with explicit PR notice), increment `<Version>` and `<PackageVersion>` together in `Shared.Foundation.csproj`, document the release in `README.md` / `USAGE_GUIDE.md`, keep namespace imports in each project's `GlobalUsings.cs`, and add/update `TUnit` tests in `Shared.Foundation.Tests` (or `SharedFoundation.ContractGate.Tests`).
-2. **Aligned Transitive & Vendor Package Versions (`Shared.Foundation` `3.0.1`)**:
-   - **Persistence & SQL**: `Microsoft.EntityFrameworkCore` / `.Relational` / `.SqlServer` `11.0.0`, `Microsoft.Data.SqlClient` `7.1.2` (for Microsoft Entra SQL authentication on SqlClient 7, explicitly review `Microsoft.Data.SqlClient.Extensions.Azure`).
+   - Services that remain on `net10.0` MUST stay on `Shared.Foundation` `2.x` (`2.0.8`) until explicitly migrated to `net11.0` (see [migrate-dotnet10-to-dotnet11](../../plugins/dotnet-upgrade/skills/migrate-dotnet10-to-dotnet11/SKILL.md)). When upgrading from `<= 4.0.0`, replace `Include="Shared.Foundation"` with `Include="SharedFoundation"` and map `SharedFoundation*` to the GitHub Packages feed in `nuget.config`.
+   - When modifying `Shared.Foundation` itself (`BuildingBlocks`), keep all public APIs backward compatible (or bump the major version with explicit PR notice), update centralized `<Version>` in `Directory.Build.props`, document the release in `README.md` / `docs/UserGuide.md` / `docs/ProjectOverview.md`, keep namespace imports in `GlobalUsings.cs`, and add/update `TUnit` tests in `Shared.Foundation.Tests`.
+2. **Aligned Transitive & Vendor Package Versions (`SharedFoundation` `4.0.1`)**:
+   - **Persistence & SQL**: `Microsoft.EntityFrameworkCore` / `.Relational` / `.SqlServer` / `.SqlServer.NetTopologySuite` `11.0.0`, `Microsoft.Data.SqlClient` `7.1.2` (for Microsoft Entra SQL authentication on SqlClient 7, explicitly review `Microsoft.Data.SqlClient.Extensions.Azure`).
+   - **Spatial / GIS (Opt-In)**: `NetTopologySuite` `2.6.0`, `NetTopologySuite.IO.GeoJSON4STJ` `4.0.0`, `ProjNET` `2.1.0`.
    - **CQRS, Validation & Mapping**: `MediatR` `15.0.0`, `AutoMapper` `17.0.0` (built-in DI—never reference deprecated `AutoMapper.Extensions.Microsoft.DependencyInjection`), `FluentValidation` `12.2.0`.
-   - **Messaging & Cloud Identity**: `MassTransit` / `MassTransit.Azure.ServiceBus.Core` / `MassTransit.EntityFrameworkCore` `9.3.0`, `Azure.Messaging.ServiceBus` `7.21.0`, `Azure.Identity` `1.21.0`.
+   - **Messaging & Cloud Identity**: `MassTransit` / `MassTransit.Azure.ServiceBus.Core` / `MassTransit.EntityFrameworkCore` `8.5.12` (Apache-2.0 open-source release; MassTransit 9.x requires a commercial Massient license), `Azure.Messaging.ServiceBus` `7.21.0`, `Azure.Identity` `1.21.0`.
    - **Caching, Real-Time & Security**: `StackExchange.Redis` `3.4.35`, `Microsoft.Azure.SignalR` `1.34.0`, `Microsoft.AspNetCore.SignalR.*` `11.0.0`, `Microsoft.AspNetCore.Authentication.JwtBearer` `11.0.0`, `System.IdentityModel.Tokens.Jwt` `8.23.0`, `MessagePack` `3.1.12`, `SkiaSharp` `4.157.0`, `System.Security.Cryptography.Pkcs` `11.0.0`.
    - **Excel (`Aspose.Cells`)**: Keep `Aspose.Cells` pinned at **`23.5.0`** to match the embedded `Aspose.Total.NET.lic` entitlement. Never edit, move, or delete `Shared.Foundation/Aspose.Total.NET.lic` or `Shared.Foundation/nupkg/GuidLine`.
 
@@ -137,28 +138,28 @@ Dependencies MUST point strictly **inward**:
    - Do **NOT** wrap controllers, Minimal APIs, MediatR handlers, services, or repositories in `try { ... } catch (Exception ex) { _logger.LogError(...); throw; }`. Let unexpected exceptions bubble cleanly to `GlobalExceptionMiddleware`.
    - Use `Result`, `Result<T>`, and `PagedResult<T>` (`Shared.Foundation.Common.Results`) when modeling explicit operation outcomes or paginated query responses.
 
-### 1.8 Caching, Messaging, DependencyGraph Contracts, Auth, SignalR, CORS & Scripting
+### 1.8 Caching, Messaging, Spatial / GIS, Auth, SignalR, CORS & Scripting
 - **Redis Distributed Caching (`ICacheService` + `ICacheKeyBuilder`)**: Register via `AddRedisCache(builder.Configuration.GetSection("RedisOptions"))`. Keys are automatically namespaced as `{ProjectName}:{Environment}:{Key}`. Prefer `GetOrCreateAsync`, `GetManyAsync` / `SetManyAsync`, and `AbortOnConnectFail = false` for resilient degradation.
-- **MassTransit Message Bus (`IMessageBus`)**: Register via `builder.Services.AddMessageBus(builder.Configuration, bus => { bus.AddConsumer<...>(); })`. Integration events inherit `IntegrationEvent` (`EventId`, `OccurredOnUtc`). Use `MessageBus:Transport = "AzureServiceBus"` for cloud (`FullyQualifiedNamespace` with Managed Identity) and local emulator (`ConnectionString` with `UseDevelopmentEmulator=true`); reserve `"InMemory"` **strictly for isolated automated tests**. `MessageBusOptions.ResolveQueueName` applies `EndpointPrefix` idempotently once.
-- **Versioned `DependencyGraph` Contracts (`Shared.Foundation.Application.Contracts.DependencyGraph`)**: Use the shared V1 contracts (`PricingDependencyNodeChangedV1`, `AssumptionsDependencyNodeChangedV1`, `PricingAnalysisDependencyNodeChangedV1`, `RecalculateDependencyNodeV1`, `DependencyNodePreparedForReviewV1`, `DependencyNodeRecalculatedV1`, `DependencyNodeRecalculationFailedV1`, and HTTP records `DependencyCalculationContextV1`, `DependencyCalculationInputRequestV1` / `ResponseV1`, `DependencyCalculationResultWriteRequestV1` / `PersistenceAckV1`). Evolve cross-service contracts **additively only**; publish `V2` types for breaking schema changes.
+- **MassTransit Message Bus (`IMessageBus`)**: Register via `builder.Services.AddMessageBus(builder.Configuration, bus => { bus.AddConsumer<...>(); })` (backed by Apache-2.0 `MassTransit` `8.5.12`). Integration events inherit `IntegrationEvent` (`EventId`, `OccurredOnUtc`). Use `MessageBus:Transport = "AzureServiceBus"` for cloud (`FullyQualifiedNamespace` with Managed Identity) and local emulator (`ConnectionString` with `UseDevelopmentEmulator=true`); reserve `"InMemory"` **strictly for isolated automated tests**. `MessageBusOptions.ResolveQueueName` applies `EndpointPrefix` idempotently once.
+- **Service-Owned Cross-Service Contracts**: Keep `SharedFoundation` vendor- and domain-neutral; define service-specific integration events and HTTP contracts (such as `DependencyNodeChangedV1` or domain V1 events) in the owning service's contracts assembly (`v4.0.0+` removed service-specific contracts from Foundation). Evolve cross-service contracts **additively only**; publish `V2` types for breaking schema changes.
+- **Opt-In Spatial / GIS (`AddBuildingBlocksSpatial`)**: Register via `builder.Services.AddBuildingBlocksSpatial(builder.Configuration)` (with `"Database": { "UseNetTopologySuite": true }` when persisting spatial columns). Keep Domain value objects (`GeoPoint`, `GeoPolygon`, `BoundingBox` in `Shared.Foundation.Domain.ValueObjects.Spatial`) fixed to WGS 84 (SRID 4326) and free of `NetTopologySuite` types; execute distance/buffer/containment operations via `ISpatialService`, GeoJSON/WKT serialization via `IGeometrySerializer`, and database spatial queries through `_unitOfWork.Repository<T>().GetQueryable()` (`WhereIntersectsBoundingBox`, `WhereWithinDistance`, `WhereIntersects`, `WhereWithin`).
 - **Okta, JWT, Identity, SignalR & CORS**:
   - Prefer `builder.Services.AddOktaAuthenticationAndAuthorization(builder.Configuration)` for Okta JWT validation, automatic scope policies (`[Authorize(Policy = "read")]` / `.RequireAuthorization("write")`), and SignalR WebSocket query-string token extraction. Optional ASP.NET Core Identity uses `IdentityDbContextBase<TUser>` + `AddIdentitySupport<TUser, TContext>()` and `IJwtTokenService` (`AddJwtAuthentication`).
   - SignalR hubs inherit `BaseNotificationHub` (paired with `IPresenceTracker` via `AddSignalRWithPresenceTracking(builder.Configuration)` supporting `SignalR:Provider` = `InMemory`, `Azure`, or `Redis`, using native `System.Text.Json`).
-  - Configure CORS with `AddDynamicCors(builder.Configuration, "AppCorsPolicy")` and call `app.UseCors("AppCorsPolicy")` **before** routing/authentication (`AllowCredentials = true` is required for SignalR; never use `AddAllowAllCors` outside `Development`; expose `TraceContextMiddleware.TraceIdHeader` when browser clients read `X-Trace-Id`).
+  - Configure CORS with `AddDynamicCors(builder.Configuration, "AppCorsPolicy")` and call `app.UseCors("AppCorsPolicy")` **before** routing/authentication (`AllowCredentials = true` is required for SignalR; never use `AddAllowAllCors` outside `Development`; expose `X-Trace-Id` when browser clients read correlation headers).
 - **Excel (`IExcelService`) & Scripting (`IScriptExecutor`)**:
   - Always pass `Stream` instances to `IExcelService.ReadExcelAsync` / `WriteExcelAsync` (never couple business services to local disk paths).
   - Keep Python.NET / CPython / IronPython dependencies out of `Shared.Foundation`; implement `IScriptExecutor` in the dedicated scripting microservice and register `AddScriptingAbstractions()` (or `AddNoOpScriptExecutor()` in tests and non-executing services).
 
-### 1.9 `SharedFoundation.ContractGate` (`3.0.1`) Build & Runtime Isolation
-- **Strict Dependency Isolation**: Production `Shared.Foundation` MUST NEVER reference `Swashbuckle.AspNetCore.*` or `Microsoft.OpenApi`. OpenAPI security (`AddSharedFoundationOktaSecurity`), nullable schema filters (`AddSharedFoundationNullableSchemas`), and W3C `traceparent` / `X-Trace-Id` correlation (`TraceContextMiddleware` / `UseSharedFoundationTraceContext`) live in the companion `SharedFoundation.ContractGate` (`3.0.1`) package.
-- **Conditional Consumer Wiring & Fail-Closed Guard**:
-  - Gate package restoration behind `<EnableContractGate Condition="'$(EnableContractGate)' == ''">false</EnableContractGate>` and `TAPS_CONTRACT_GATE` in the WebAPI `.csproj` so QA, UAT, and Production container publishes exclude ContractGate binaries.
+### 1.9 OpenAPI & Optional `SharedFoundation.ContractGate` Build/Runtime Isolation
+- **Strict Dependency Isolation**: Production `SharedFoundation` (`Shared.Foundation`) MUST NEVER reference `Swashbuckle.AspNetCore.*` or `Microsoft.OpenApi`. Standard `.NET 11` consumers use `Microsoft.AspNetCore.OpenApi` (`11.0.0`, OpenAPI `3.2.0`). Where a repository also uses a companion `SharedFoundation.ContractGate` package (`AddSharedFoundationOktaSecurity`, `AddSharedFoundationNullableSchemas`, `TraceContextMiddleware`), keep it isolated from production Foundation binaries.
+- **Conditional Consumer Wiring & Fail-Closed Guard (When `ContractGate` Is Used)**:
+  - Gate companion ContractGate restoration behind `<EnableContractGate Condition="'$(EnableContractGate)' == ''">false</EnableContractGate>` and `TAPS_CONTRACT_GATE` in the WebAPI `.csproj` so QA, UAT, and Production container publishes exclude ContractGate binaries.
   - At runtime, guard `AddSharedFoundationContractGate(builder.Configuration, builder.Environment)` and `UseSharedFoundationContractGate(app.Environment)` (placed **before** `app.UseSharedFoundationExceptionHandling()`) with `ContractGateEnvironmentGuard.IsDevelopmentEnvironment(...)`, which fails closed outside `Development` / `dev`.
-  - Keep parameterless `SwaggerGenOptions` helpers (`AddSharedFoundationOktaSecurity()`, `AddSharedFoundationNullableSchemas()`) free of environment guards and runtime side effects because services export committed `contracts/openapi.json` under `ASPNETCORE_ENVIRONMENT=Production`.
 
 ### 1.10 Summary of Forbidden Anti-Patterns
 
-| Forbidden Anti-Pattern | Mandatory `Shared.Foundation` v3.0.1 Pattern |
+| Forbidden Anti-Pattern | Mandatory `SharedFoundation` v4.0.1 Pattern |
 |---|---|
 | Injecting `DbContext` / `YourDbContext` / `DbSet<T>` in Controllers, Minimal APIs, Hubs, or Handlers | Inject `IUnitOfWork` (or `IUnitOfWorkFactory` for parallel scopes) and use `_unitOfWork.Repository<T>()`, `.RawSql`, or `.BulkInsert` |
 | Calling `AddMediatR(...)` or `AddAutoMapper(...)` manually alongside Foundation | Call `AddSharedFoundation(configuration, applicationAssemblies)` (or `AddSharedFoundationWithPersistence<TContext>`) once |
@@ -167,13 +168,13 @@ Dependencies MUST point strictly **inward**:
 | Catch-log-rethrow boilerplate in Controllers, Handlers, Services, or Repositories | Register `AddSharedFoundationExceptionHandling` + `UseSharedFoundationExceptionHandling()` once and let exceptions propagate |
 | Replacing `{ traceId, status, title, errors }` on existing `Shared.Foundation` services | Preserve `GlobalExceptionMiddleware` JSON contract and throw `ValidationException`, `NotFoundException`, `BusinessRuleException`, `ForbiddenException`, `DomainException` |
 | Using `MessageBus:Transport = "InMemory"` in Dev, QA, UAT, or Prod | Use `"AzureServiceBus"` (Emulator locally, Managed Identity in Azure); reserve `"InMemory"` for isolated tests only |
-| Referencing `Swashbuckle` in `Shared.Foundation` or shipping ContractGate to QA/UAT/Prod | Gate `SharedFoundation.ContractGate` (`3.0.1`) behind `EnableContractGate` / `#if TAPS_CONTRACT_GATE` and `ContractGateEnvironmentGuard` |
+| Leaking `NetTopologySuite` types into `Domain` value objects or referencing `Swashbuckle` in `Shared.Foundation` | Use `GeoPoint` / `GeoPolygon` / `BoundingBox` (WGS 84) + opt-in `AddBuildingBlocksSpatial`, and keep OpenAPI / `SharedFoundation.ContractGate` isolated |
 
 ---
 
 ## 2. `.NET 11` & `C# 15` Modernization Rules Applied to `Shared.Foundation` Patterns
 
-Pair `Shared.Foundation` `3.0.1` abstractions with **`.NET 11`** and **`C# 15`** features using the patterns below—preserving 100% compatibility with every `Shared.Foundation` interface and wire contract.
+Pair `SharedFoundation` `4.0.1` (`Shared.Foundation`) abstractions with **`.NET 11`** and **`C# 15`** features using the patterns below—preserving 100% compatibility with every `Shared.Foundation` interface and wire contract.
 
 ### 2.1 C# 15 `union` Types Paired with `ICommandHandler`, `Result<T>` & Domain Exceptions
 Use C# 15 `public union` types inside domain/application workflows to eliminate boolean flag tuples and enforce exhaustive compiler-checked (`CS8509`, no `_` wildcard arm) translation into `Shared.Foundation`'s `Result<T>` or mapped domain exceptions (`NotFoundException`, `BusinessRuleException`, `ValidationException`). When serializing multi-object unions internally, apply `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]`.
@@ -192,7 +193,7 @@ public async Task<(bool Ok, string? ErrorKind, RateSegmentDto? Dto)> ApplyRateLe
     return (true, null, _mapper.Map<RateSegmentDto>(segment));
 }
 
-// AFTER (.NET 11 / C# 15 + Shared.Foundation 3.0.1): Exhaustive union mapped to Foundation contracts
+// AFTER (.NET 11 / C# 15 + SharedFoundation 4.0.1): Exhaustive union mapped to Foundation contracts
 public sealed record SegmentMissing(int SegmentId);
 public sealed record SegmentLocked(int SegmentId, string LockedBy);
 public union ApplyRateOutcome(RateSegmentDto, SegmentMissing, SegmentLocked);
@@ -229,7 +230,7 @@ public sealed class ApplyRateCommandHandler(IUnitOfWork unitOfWork, IMapper mapp
 ```
 
 ### 2.2 C# 15 `closed` Hierarchies (`closed class` / `closed record`) & Cross-Service Contract Safety
-Apply `closed` + `[JsonPolymorphic(InferClosedTypePolymorphism = true)]` to **service-internal** domain state hierarchies and value-state transitions, while keeping cross-service `Shared.Foundation.Application.Contracts.DependencyGraph` V1 records open/additive across NuGet consumers.
+Apply `closed` + `[JsonPolymorphic(InferClosedTypePolymorphism = true)]` to **service-internal** domain state hierarchies and value-state transitions, while keeping cross-service integration contracts (`IntegrationEvent` records) open/additive across consumers.
 
 ```csharp
 // BEFORE (.NET 10 / C# 14): Verbose abstract record + manual [JsonDerivedType] maintenance
@@ -256,8 +257,8 @@ public static bool CanPublishNodeChange(SubmissionLifecycleState state) => state
 };
 ```
 
-### 2.3 Collection Expression Arguments (`[with(...)]`) in Handlers, Caching & DependencyGraph Events
-Use C# 15 `[with(capacity: ...)]` and `[with(comparer: ...)]` as the first element in collection expressions when materializing DTOs, Redis batch keys, or `DependencyNodeChangedV1` metadata.
+### 2.3 Collection Expression Arguments (`[with(...)]`) in Handlers, Caching & Integration Events
+Use C# 15 `[with(capacity: ...)]` and `[with(comparer: ...)]` as the first element in collection expressions when materializing DTOs, Redis batch keys, or `DependencyNodeChangedV1` / integration event metadata.
 
 ```csharp
 // BEFORE (.NET 10 / C# 14): Explicit List capacity constructor + manual loop + HashSet constructor
@@ -265,7 +266,7 @@ var dtos = new List<ClaimRowDto>(rows.Count);
 foreach (var row in rows) dtos.Add(MapRow(row));
 var uniqueCodes = new HashSet<string>(codes, StringComparer.OrdinalIgnoreCase);
 
-// AFTER (.NET 11 / C# 15 + Shared.Foundation 3.0.1): Inline [with(...)] capacity & comparer arguments
+// AFTER (.NET 11 / C# 15 + SharedFoundation 4.0.1): Inline [with(...)] capacity & comparer arguments
 List<ClaimRowDto> dtos = [with(capacity: rows.Count), .. rows.Select(MapRow)];
 HashSet<string> uniqueCodes = [with(StringComparer.OrdinalIgnoreCase), .. codes];
 Dictionary<string, string> scope =
@@ -419,7 +420,7 @@ public sealed class LegacyUniqueCodeAttribute : ValidationAttribute
     }
 }
 
-// AFTER (.NET 11 / C# 15 + Shared.Foundation 3.0.1): Non-blocking AsyncValidationAttribute + IUnitOfWork
+// AFTER (.NET 11 / C# 15 + SharedFoundation 4.0.1): Non-blocking AsyncValidationAttribute + IUnitOfWork
 public sealed class UniquePackageCodeAttribute : AsyncValidationAttribute
 {
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext) =>
@@ -483,12 +484,12 @@ Combine this mandatory baseline seamlessly with the specialist skills in `AgentG
 | Area | Generic / Specialist Skill Suggestion | Mandatory `Shared.Foundation` Override |
 |---|---|---|
 | **Repository Surface** | Create custom `IOrderRepository` / `IOrderReadRepository` interfaces for every entity and ban `GetQueryable()` in handlers | Use `_unitOfWork.Repository<T>()` (`IGenericRepository<T>`) with `.GetQueryable().AsNoTracking()` + DTO projection (`Select` / `IMapper`), `_unitOfWork.RawSql`, or `_unitOfWork.BulkInsert`; introduce custom interfaces only for non-EF external ports |
-| **HTTP Error Envelope** | Replace error handling with standalone `AddProblemDetails()` + `IExceptionHandler` | On `Shared.Foundation` services, register `AddSharedFoundationExceptionHandling` + `UseSharedFoundationExceptionHandling()` to preserve the `{ traceId, status, title, errors }` contract across frontend and ContractGate consumers |
-| **OpenAPI Generation** | Never use `Swashbuckle.AspNetCore` in `.NET 11` projects | Services adopting `SharedFoundation.ContractGate` (`3.0.1`) intentionally use `Swashbuckle.AspNetCore.SwaggerGen` (`11.0.1`) + `Microsoft.OpenApi` (`3.11.1`) for `AddSharedFoundationOktaSecurity()` and `AddSharedFoundationNullableSchemas()` contract export; greenfield non-ContractGate services may use `AddOpenApi()` |
+| **HTTP Error Envelope** | Replace error handling with standalone `AddProblemDetails()` + `IExceptionHandler` | On `Shared.Foundation` services, register `AddSharedFoundationExceptionHandling` + `UseSharedFoundationExceptionHandling()` to preserve the `{ traceId, status, title, errors }` contract across frontend and API consumers |
+| **OpenAPI Generation** | Never use `Swashbuckle.AspNetCore` in `.NET 11` projects | Standard `.NET 11` consumers use `Microsoft.AspNetCore.OpenApi` (`11.0.0`, OpenAPI `3.2.0`); services explicitly adopting companion `SharedFoundation.ContractGate` use `Swashbuckle.AspNetCore.SwaggerGen` (`11.0.1`) + `Microsoft.OpenApi` (`3.11.1`) gated to Development |
 | **CQRS & Mapping DI** | Manual handler wiring or Mapperly replacement | Keep unified `AddSharedFoundation(configuration, applicationAssemblies)` with licensed `MediatR` `15.0.0` + `AutoMapper` `17.0.0` (`BaseAutoMapperProfile`) unless a service explicitly designs a non-AutoMapper hot-path projector |
 | **ISP / YAGNI on Persistence Ports** | Split interfaces with `> 5–7` methods (`IGenericRepository<T>`) or create narrow single-method repository wrappers per handler | Preserve `Shared.Foundation` canonical `IGenericRepository<T>` and `IUnitOfWork` contracts intact; apply ISP (`<= 5–7` methods) and YAGNI only to custom service/domain interfaces |
 | **Cross-Cutting Pipeline Decorators** | Write custom GoF Decorator classes around MediatR handlers for logging, caching, validation, idempotency, or transactions | Use the built-in `AddSharedFoundation` 5-stage MediatR pipeline (`LoggingBehavior`, `CachingBehavior`, `ValidationBehavior`, `IdempotencyBehavior`, `TransactionBehavior`); reserve custom decorators for non-MediatR outbound ports |
-| **Outbox & Idempotency Plumbing** | Hand-roll custom SQL outbox tables/polling workers or custom idempotency middleware | Use `IMessageBus` (`AddMessageBus` + MassTransit EF Core Outbox within `IUnitOfWork`) for atomic event publishing and `IIdempotentCommand` + `IdempotencyBehavior<,>` (`IIdempotencyStore`) for command deduplication |
+| **Outbox & Idempotency Plumbing** | Hand-roll custom SQL outbox tables/polling workers or custom idempotency middleware | Use `IMessageBus` (`AddMessageBus` + MassTransit `8.5.12` EF Core Outbox within `IUnitOfWork`) for atomic event publishing and `IIdempotentCommand` + `IdempotencyBehavior<,>` (`IIdempotencyStore`) for command deduplication |
 | **Outcome `union` Naming** | Declare `public union Result<T>(...)` in application/domain namespaces | Avoid colliding with `Shared.Foundation.Common.Results.Result<T>`; name domain unions specifically (e.g., `LookupResult<T>`, `ApplyRateOutcome`) and map exhaustively to `Shared.Foundation` `Result<T>` or domain exceptions |
 
 ---
@@ -497,13 +498,13 @@ Combine this mandatory baseline seamlessly with the specialist skills in `AgentG
 
 Validate every item below before writing, refactoring, or approving `.NET` project code:
 
-- [ ] **1. SDK & TFM Readiness**: Verified `.csproj` / `Directory.Build.props` / `global.json` target (`net11.0` + `LangVersion` `15.0` for `Shared.Foundation` `3.0.1`; if `.NET 11` SDK is missing when CLI is approved, offered [Setup-DotNetEnvironment.ps1](../../tools/Setup-DotNetEnvironment.ps1)).
-- [ ] **2. Clean Architecture Layering**: Confirmed `Domain` has zero infrastructure dependencies and `Application` never references `Infrastructure` or concrete `DbContext` types.
+- [ ] **1. SDK & TFM Readiness**: Verified `.csproj` / `Directory.Build.props` / `global.json` target (`net11.0` + `LangVersion` `15.0` for `SharedFoundation` `4.0.1`; if `.NET 11` SDK is missing when CLI is approved, offered [Setup-DotNetEnvironment.ps1](../../tools/Setup-DotNetEnvironment.ps1)).
+- [ ] **2. Clean Architecture Layering**: Confirmed `Domain` has zero infrastructure dependencies (including zero `NetTopologySuite` leaks on `GeoPoint`/`GeoPolygon`/`BoundingBox`) and `Application` never references `Infrastructure` or concrete `DbContext` types.
 - [ ] **3. Zero Direct `DbContext` Leakage**: Confirmed **no** Controller, Minimal API endpoint, SignalR Hub, Middleware, or `Application` Handler/Service injects `DbContext`, `YourDbContext`, or `DbSet<T>`.
 - [ ] **4. Proper `IUnitOfWork` & `IGenericRepository<T>` Usage**: Used `_unitOfWork.Repository<T>()` (with synchronous `Update`/`Remove`), `IUnitOfWorkFactory.Create()` for parallel work, `_unitOfWork.BulkInsert` for bulk inserts, or `AddNoOpUnitOfWork()` for DB-free services; zero `SaveChangesAsync()` calls inside repository helpers.
 - [ ] **5. Transaction Ownership Discipline**: Verified commands rely on `TransactionBehavior` (or `ISkipTransaction` when external-only) without nested manual commits, and manual transactions use `await using var tx = await _unitOfWork.BeginTransactionWithAdapterAsync(ct)` or `ExecuteInTransactionAsync`.
 - [ ] **6. Parameterized Raw SQL**: Confirmed all SQL runs through `_unitOfWork.RawSql` / `IQueryProvider` with bound parameters (`@param`) and compile-time `ORDER BY` allowlists—zero string concatenation or interpolation.
 - [ ] **7. Unified DI & License Hygiene**: Confirmed a single `AddSharedFoundation(...)` (or `AddSharedFoundationWithPersistence<TContext>(...)`) call with zero duplicate `AddMediatR`/`AddAutoMapper` calls, `Aspose.Cells` kept at `23.5.0`, and zero hardcoded/logged `LUCKYPENNY_LICENSE_KEY` or connection-string secrets.
 - [ ] **8. Exception Boundary Purity**: Confirmed `AddSharedFoundationExceptionHandling(configuration)` + early `UseSharedFoundationExceptionHandling()` are wired, domain failures throw `Shared.Foundation` exception types (`ValidationException`, `NotFoundException`, `BusinessRuleException`, `ForbiddenException`, `DomainException`), and zero catch/log/rethrow wrappers exist.
-- [ ] **9. Messaging, Auth, CORS & ContractGate Isolation**: Verified `MessageBus:Transport` uses `AzureServiceBus` outside isolated tests, `DependencyGraph` V1 contracts remain additive-only, Okta scope policies + `AddDynamicCors` (`AllowCredentials = true` for SignalR) are enforced, and `SharedFoundation.ContractGate` (`3.0.1`) is gated behind `EnableContractGate` / `#if TAPS_CONTRACT_GATE` + `ContractGateEnvironmentGuard`.
+- [ ] **9. Messaging, Spatial, Auth, CORS & OpenAPI Isolation**: Verified `MessageBus:Transport` uses `AzureServiceBus` (MassTransit `8.5.12`) outside isolated tests, cross-service contracts remain additive-only in service-owned assemblies, spatial features opt in via `AddBuildingBlocksSpatial`, Okta/JWT + `AddDynamicCors` (`AllowCredentials = true` for SignalR) are enforced, and any `SharedFoundation.ContractGate` usage is gated behind `EnableContractGate` / `#if TAPS_CONTRACT_GATE` + `ContractGateEnvironmentGuard`.
 - [ ] **10. `.NET 11`, `C# 15` & Security Audit**: Applied C# 15 patterns (`union`, `closed`, `[with(...)]`, `extension(...)`, labeled `break`/`continue`, `FullJoin`, `ReadOnlyMemoryStream`/`WritableMemoryStream`, `ZstandardStream`, `IAsyncStartupValidator`) where beneficial and verified `dotnet list package --vulnerable --include-transitive` reports zero unpatched CVEs (when CLI execution is approved).

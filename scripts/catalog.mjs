@@ -271,7 +271,7 @@ export function discoverSkills(rootDir = defaultRoot) {
 
 const intentProfiles = [
   {
-    pattern: /\b(shared\.foundation|sharedfoundation|contractgate|irawsqlexecutor|iqueryprovider|igenericrepository|iunitofworkfactory|ibulkinsertservice|imessagebus|basenotificationhub|globalexceptionmiddleware|iexcelservice|iscriptexecutor|addsharedfoundation|luckypenny)\b/i,
+    pattern: /\b(shared\.foundation|sharedfoundation|contractgate|irawsqlexecutor|iqueryprovider|igenericrepository|iunitofworkfactory|ibulkinsertservice|imessagebus|basenotificationhub|globalexceptionmiddleware|iexcelservice|iscriptexecutor|addsharedfoundation|addbuildingblocksspatial|ispatialservice|geopoint|geopolygon|boundingbox|luckypenny)\b/i,
     direct: ['shared-foundation-governance', 'dotnet-csharp15-enterprise-governance'],
     supporting: ['dotnet-aspnetcore-webapi-governance', 'dotnet-advanced-runtime-patterns', 'dotnet-security-code-audit']
   },
