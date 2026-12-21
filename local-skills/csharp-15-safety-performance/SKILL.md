@@ -4,12 +4,12 @@ title: "C# 15 Safety & Performance"
 description: "Memory safety, zero-allocation hot paths, source-generated Native AOT readiness, and async concurrency guardrails in C# 15 and .NET 11. USE FOR: narrowing C# 15 unsafe blocks strictly to memory-unsafe operations, zero-allocation Span<T>/ReadOnlySpan<T>/Memory<T>/ArrayPool<T>/SearchValues<T> hot paths, [LoggerMessage]/[JsonSerializable]/[GeneratedRegex] source generation, CancellationToken propagation, and eliminating .Result/.Wait() sync-over-async or async void hazards. DO NOT USE FOR: cold startup wiring, EF Core migration snapshots, simple CRUD DTOs with no hot-path constraints, or forcing PublishAot=true onto standard Shared.Foundation hosts that rely on EF Core/MediatR/AutoMapper/Aspose reflection."
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   target_framework: "net11.0"
   language_version: "15.0"
   pillar: "csharp15-safety-performance"
   category: "dotnet"
-  signal: "C# 15 (.NET 11) memory safety, zero-allocation hot paths, AOT source generation, and async concurrency: narrow unsafe scopes, Span<T>/Memory<T>/ArrayPool<T>/SearchValues<T>, [LoggerMessage]/[JsonSerializable]/[GeneratedRegex], CancellationToken propagation, no .Result/.Wait() or async void"
+  signal: "C# 15 (.NET 11) memory safety, zero-allocation hot paths, AOT source generation, and async concurrency: narrow unsafe scopes, opt-in preview updated-memory-safety-rules ([RequiresUnsafe], safe keyword), non-boxing [Union] structs, Span<T>/Memory<T>/ArrayPool<T>/SearchValues<T>, [LoggerMessage]/[JsonSerializable]/[GeneratedRegex], CancellationToken propagation, no .Result/.Wait() or async void"
 ---
 
 # C# 15 Memory Safety, Zero-Allocation Hot Paths, Source Generation & Async Governance (`.NET 11`)
@@ -18,7 +18,7 @@ Enforce memory safety, zero-allocation throughput, compile-time source generatio
 
 > **Precedence & Companion Skills:**
 > - **Mandatory `Shared.Foundation` AOT Scope Rule ([shared-foundation-governance](../shared-foundation-governance/SKILL.md) §3.2):** Standard `SharedFoundation` (`Shared.Foundation`) v4.0.1 microservice hosts rely on EF Core 11, MediatR 15, AutoMapper 17, and Aspose.Cells 23.5.0 runtime reflection. Apply `[LoggerMessage]`, `[GeneratedRegex]`, and `[JsonSerializable]` in hot paths everywhere, but enforce full `PublishAot=true` / `<IsAotCompatible>true</IsAotCompatible>` only on isolated AOT CLI tools, calculation sidecars, or libraries—never break `AddSharedFoundation` assembly scanning.
-> - Cross-reference [dotnet-advanced-runtime-patterns](../dotnet-advanced-runtime-patterns/SKILL.md) (for SIMD `TensorPrimitives`, `stackalloc` bounds, `ArrayPool<T>` lifecycle, and `ReadOnlyMemoryStream`/`ZstandardStream`), [dotnet-aot-compat](../../plugins/dotnet-upgrade/skills/dotnet-aot-compat/SKILL.md), [analyzing-dotnet-performance](../../plugins/dotnet-diag/skills/analyzing-dotnet-performance/SKILL.md), and [dotnet-pinvoke](../../plugins/dotnet-advanced/skills/dotnet-pinvoke/SKILL.md).
+> - Cross-reference [C# 15 Engineering Reference](../csharp-15-modern-idioms/references/c_15_language_features_skill.md) (for custom non-boxing `[Union]` structs and opt-in preview memory safety details), [dotnet-advanced-runtime-patterns](../dotnet-advanced-runtime-patterns/SKILL.md) (for SIMD `TensorPrimitives`, `stackalloc` bounds, `ArrayPool<T>` lifecycle, and `ReadOnlyMemoryStream`/`ZstandardStream`), [dotnet-aot-compat](../../plugins/dotnet-upgrade/skills/dotnet-aot-compat/SKILL.md), [analyzing-dotnet-performance](../../plugins/dotnet-diag/skills/analyzing-dotnet-performance/SKILL.md), and [dotnet-pinvoke](../../plugins/dotnet-advanced/skills/dotnet-pinvoke/SKILL.md).
 
 ---
 
@@ -41,12 +41,17 @@ Do **NOT** trigger or over-optimize when:
 
 ## 3. Enforceable Rules & Measurable Thresholds
 
-### Rule 1: C# 15 Redesigned `unsafe` Contracts (Narrowest Possible Scope)
-- **Narrow `unsafe` Blocks:** Never mark an entire class, struct, or multi-statement method `unsafe` when only **1–3 statements** perform actual memory-unsafe operations (pointer dereferencing `*ptr`, `ptr->Member`, pointer indexing `ptr[i]`, or pointer arithmetic). Keep the method signature safe and wrap **only** the dereferencing statements in a local `unsafe { ... }` block after validating bounds on safe `Span<T>` / `ReadOnlySpan<T>` slices.
-- **No Unnecessary `unsafe` on Safe Operations:** In C# 15, declaring a pointer variable, calling `sizeof(T)` on unmanaged types, or passing pointers through `[LibraryImport]` without dereferencing does not require propagating `unsafe` across caller hierarchies. Do **not** enable preview `<Features>updated-memory-safety-rules</Features>` in production `.csproj` files unless explicitly requested; when present in opted-in projects, strip redundant `unsafe` modifiers from signatures that only hold or forward pointers.
+### Rule 1: C# 15 `unsafe` Scope & Opt-In Memory Safety Redesign (Preview)
+- **Narrow `unsafe` Blocks (GA Default):** Never mark an entire class, struct, or multi-statement method `unsafe` when only **1–3 statements** perform actual memory-unsafe operations (pointer dereferencing `*ptr`, `ptr->Member`, pointer indexing `ptr[i]`, or pointer arithmetic). Keep the method signature safe and wrap **only** the dereferencing statements in a local `unsafe { ... }` block after validating bounds on safe `Span<T>` / `ReadOnlySpan<T>` slices.
+- **Preview-Only Memory Safety Redesign (`updated-memory-safety-rules`):** Do **not** enable `<LangVersion>preview</LangVersion>` or `<Features>$(Features);updated-memory-safety-rules</Features>` in production `.csproj` files unless explicitly requested and approved. Only in projects that explicitly opt in:
+  - Pointer type declarations (`int*`), address-of (`&x`), `fixed` statements, `stackalloc` to pointer, and `sizeof(T)` on unmanaged types no longer require `unsafe`.
+  - Indirection (`*p`), `p->m`, `p[i]`, function pointer calls, fixed-size buffers, and uninitialized `stackalloc` to `Span<T>` under `[SkipLocalsInit]` still require `unsafe { ... }` or `unsafe(expr)`.
+  - `unsafe` on a member signature emits `[RequiresUnsafe]` as a caller-audited contract (it no longer makes the method body unsafe), and the new `safe` keyword is required on `extern` declarations (including `[LibraryImport]`) and instance fields inside explicit/packed/sized layouts.
+  - Check for `safe` type-name collisions when enabling the preview feature.
 - **Code-Smell Threshold:** Flag **100% (`> 0`)** of `public unsafe` or `internal unsafe` method signatures that can accept `Span<T>` / `ReadOnlySpan<T>` instead of raw `T*` pointers, and flag any `unsafe` block spanning `> 10` lines of code.
 
 ### Rule 2: Zero-Allocation Hot Paths (`Span<T>`, `Memory<T>`, `ArrayPool<T>`, `SearchValues<T>`)
+- **Non-Boxing Value-Type Unions:** On hot allocation-free paths storing value types (`int`, `decimal`, `bool`), prefer a custom `[Union]` `readonly struct` implementing `IUnion` with `HasValue` + `TryGetValue` over shorthand `union` declarations (which box value types into `object?`). See [C# 15 Engineering Reference](../csharp-15-modern-idioms/references/c_15_language_features_skill.md).
 - **Synchronous Parsing & Slicing:** Use `ReadOnlySpan<char>` / `ReadOnlySpan<byte>`, `Span<T>`, `MemoryExtensions.Split` (span enumerator), and `UTF8` / `ISpanParsable<T>` APIs instead of `string.Substring`, `string.Split`, or `.ToArray()` inside loops.
 - **Async Boundary Buffers:** Because `Span<T>` cannot cross `await` points (and C# 15 scopes stack-backed `[...]` span collection expressions to the declaration block), use `ReadOnlyMemory<T>` / `Memory<T>` across `await` boundaries and wrap them with `.NET 11` `ReadOnlyMemoryStream` / `WritableMemoryStream` (see [dotnet-advanced-runtime-patterns](../dotnet-advanced-runtime-patterns/SKILL.md) §1.2).
 - **Repeated Character/Byte Searches (`CA1870`):** Cache `static readonly SearchValues<char>` or `SearchValues<byte>` (`SearchValues.Create(...)`) whenever `IndexOfAny`, `ContainsAny`, or `IndexOfAnyExcept` is called with a constant set of `>= 2` characters/bytes.

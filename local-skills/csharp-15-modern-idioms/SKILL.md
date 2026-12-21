@@ -1,15 +1,15 @@
 ---
 name: csharp-15-modern-idioms
 title: "C# 15 Modern Idioms"
-description: "Authoring and refactoring .cs files with idiomatic C# 15 and .NET 11 language constructs. USE FOR: C# 15 union types with exhaustive switches, closed class and record hierarchies, collection expression with(...) capacity and comparer arguments, extension blocks and extension indexers, labeled break and continue in nested loops, file-scoped namespaces, primary constructors, required init DTO properties, params ReadOnlySpan<T>, and raw string literals. DO NOT USE FOR: auto-generated files, EF Core migrations or Designer snapshots, plain wire DTOs that need no union/hierarchy modeling, or projects pinned below net11.0 / LangVersion 15.0."
+description: "Authoring and refactoring .cs files with idiomatic C# 15 and .NET 11 language constructs. USE FOR: C# 15 union types (and custom non-boxing [Union] structs) with exhaustive switches, closed class and record hierarchies, collection expression with(...) capacity and comparer arguments, extension blocks and extension indexers, labeled break and continue in nested loops, non-virtual static interface members on older runtimes, C# 14 to C# 15 breaking-change checks, file-scoped namespaces, primary constructors, required init DTO properties, params ReadOnlySpan<T>, and raw string literals. DO NOT USE FOR: auto-generated files, EF Core migrations or Designer snapshots, plain wire DTOs that need no union/hierarchy modeling, or projects pinned below net11.0 / LangVersion 15.0."
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   target_framework: "net11.0"
   language_version: "15.0"
   pillar: "csharp15-modern-idioms"
   category: "dotnet"
-  signal: "C# 15 (.NET 11) modern idioms and syntax refactoring: union types with exhaustive switch (no _ catch-all), closed hierarchies, collection expression [with(...)] arguments, extension indexers, labeled break/continue, primary constructors, required/init, params ReadOnlySpan<T>, raw string literals"
+  signal: "C# 15 (.NET 11) modern idioms and syntax refactoring: union types and non-boxing [Union] structs with exhaustive switch (no _ catch-all), closed hierarchies, collection expression [with(...)] arguments, extension indexers, labeled break/continue (IDE0410), non-virtual static interface members, C# 14->15 breaking changes, primary constructors, required/init, params ReadOnlySpan<T>, raw string literals"
 ---
 
 # C# 15 Modern Idioms & Language Refactoring Governance (`.NET 11`)
@@ -18,7 +18,8 @@ Guide the authoring, modernization, and review of `.cs` files targeting **`.NET 
 
 > **Precedence & Companion Skills:**
 > - Whenever a generic idiom conflicts with a `SharedFoundation` (`Shared.Foundation`) v4.0.1 contract (`Result<T>`, `IGenericRepository<T>`, `IUnitOfWork`, `GlobalExceptionMiddleware`, or additive cross-service integration contracts), **[shared-foundation-governance](../shared-foundation-governance/SKILL.md) strictly takes precedence**.
-> - Cross-reference [dotnet-csharp15-enterprise-governance](../dotnet-csharp15-enterprise-governance/SKILL.md) (§2.1–2.9 for enterprise architecture integration), [csharp-15-safety-performance](../csharp-15-safety-performance/SKILL.md) (for `unsafe`, spans, and AOT), [csharp-expert](../../plugins/dotnet/skills/csharp-expert/SKILL.md), and [csharp-refactoring](../../plugins/dotnet/skills/csharp-refactoring/SKILL.md).
+> - Detailed language reference, decision matrix, and breaking-changes sheet: **[C# 15 Engineering Reference](./references/c_15_language_features_skill.md)**.
+> - Cross-reference [dotnet-csharp15-enterprise-governance](../dotnet-csharp15-enterprise-governance/SKILL.md) (§2.1–2.10 for enterprise architecture integration), [csharp-15-safety-performance](../csharp-15-safety-performance/SKILL.md) (for `unsafe`, spans, preview memory safety rules, and AOT), [csharp-expert](../../plugins/dotnet/skills/csharp-expert/SKILL.md), and [csharp-refactoring](../../plugins/dotnet/skills/csharp-refactoring/SKILL.md).
 
 ---
 
@@ -31,6 +32,8 @@ Load and enforce this skill when the task involves:
 - Modernizing collection initialization (`new List<T>(capacity)`, `new HashSet<T>(comparer)`) to `[with(...)]` collection expressions.
 - Replacing `GetByX(...)` lookup helpers on external/framework types with C# 15 `extension(...)` blocks and extension indexers.
 - Eliminating boolean exit flags or `goto` labels in nested loops via C# 15 labeled `break` / `continue`.
+- Adding non-virtual `static` helper members to interfaces targeting older runtimes without Default Interface Implementation (DIM) support.
+- Reviewing or fixing C# 14 → C# 15 compiler breaking changes (`@closed`/`@union`, `@with(...)`, `InAttribute` / `CS0518`).
 - Cleaning up legacy namespace blocks, boilerplate constructors, mutable request DTOs, `params T[]` array allocations, or escaped multi-line strings.
 
 ## 2. Negative Triggers (Do NOT Trigger When...)
@@ -48,28 +51,36 @@ Do **NOT** apply or force these idioms when:
 
 ### Rule 1: Union Types (`union`) for Closed Outcome Sets
 - **Requirement:** Declare a C# 15 `public union` (e.g., `public union LookupResult<T>(Success<T>, ValidationError, NotFound);`) whenever a method returns one of **2 to 5 distinct outcome types** that do not share inheritance.
-- **Collision Guard (`Shared.Foundation` Precedence):** Do **not** name a custom union `Result<T>` inside a `Shared.Foundation` consumer where `Shared.Foundation.Common.Results.Result<T>` is in scope; use a domain-specific union name (`LookupResult<T>`, `ApplyRateOutcome`, `DispatchOutcome`) and map it to `Shared.Foundation`'s `Result<T>` or domain exceptions at the handler boundary.
-- **Exhaustive Switch Enforcement:** Every `switch` expression over a `union` MUST enumerate all member types explicitly without a `_ =>` or `var x =>` catch-all arm so adding a union case triggers compiler diagnostic `CS8509`.
+- **Non-Boxing & Semantics Guard:** Shorthand `union` declarations box value-type cases into `object?`, forbid instance fields/auto-properties/field-like events, and do not synthesize record equality/cloning/deconstruction. On hot allocation-free paths storing value types, use a custom `[Union]` `readonly struct` implementing `IUnion` with `HasValue` + `TryGetValue` (or nested `IUnionMembers`). Remember `outcome is null` checks the contained `Value`, while `{ }` checks the wrapper struct itself.
 - **Code-Smell Threshold:** Flag any method returning a tuple with `>= 2` nullable slots (`(bool Ok, T? Value, string? Error)`), any `OneOf<...>` package reference in `net11.0` code, or any empty marker interface (`public interface ICommandOutcome { }`) with `0` members.
 
 ### Rule 2: Closed Hierarchies (`closed`) for Assembly-Bounded Inheritance
 - **Requirement:** Mark base domain state classes and records `closed` (`public closed record PolicyState;`) when all direct subtypes are defined in the same assembly and external derivation must be prevented at compile time.
-- **Transitivity Rule:** Because `closed` is not transitive, every direct subtype in the hierarchy MUST be marked `sealed` (or `closed` if it defines a bounded sub-tree).
+- **Transitivity & Metadata Rule:** `closed` is implicitly `abstract` (cannot combine with `abstract`, `sealed`, or `static`) and is **not transitive**: mark every direct subtype `sealed` (end hierarchy), `closed` (bounded sub-tree), or unmarked only when an intentional open extension hatch is documented. Emitted metadata uses `[IsClosedType]` and `[CompilerFeatureRequired("ClosedClasses")]`.
 - **Polymorphic JSON Integration:** Pair `closed` hierarchies serialized over JSON with `[JsonPolymorphic(InferClosedTypePolymorphism = true)]` so `System.Text.Json` infers derived cases without manual `[JsonDerivedType]` repetition.
 - **Exclusion:** Never mark EF Core entity classes (which require runtime proxy subclassing if lazy loading/proxies are used) or cross-assembly contract base types as `closed`.
 
 ### Rule 3: Collection Expression Arguments (`with(...)`)
 - **Requirement:** When materializing a `List<T>`, `HashSet<T>`, or `Dictionary<TKey, TValue>` with a known capacity (`Count` / `Length` available) or a custom `IEqualityComparer<T>` / `StringComparer`, use a C# 15 collection expression with a leading `with(...)` element (`[with(capacity: items.Count), .. items]`, `[with(StringComparer.OrdinalIgnoreCase), .. keys]`).
+- **Constraints:** `with(...)` MUST be the first element (arguments evaluate once left-to-right before elements); it is **not supported** for `T[]`, `Span<T>`, or `ReadOnlySpan<T>`; it disallows `dynamic` arguments; and arguments do not participate in target-type overload resolution or generic inference (`CS0411`). For custom `[CollectionBuilder]` types, extra args precede `ReadOnlySpan<T>`.
 - **Code-Smell Threshold:** Flag `new List<T>(capacity)` or `new HashSet<T>(comparer)` immediately followed by `.Add(...)` / `.AddRange(...)` or a `foreach` copy loop (`>= 1` post-construction population statements).
 - **Parser Escape Note:** If invoking a method literally named `with` inside `[...]`, escape it as `@with(...)`.
 
 ### Rule 4: Extension Blocks & Extension Indexers (`extension(...)`)
-- **Requirement:** Group cohesive extension methods, properties, and indexers for an external or framework receiver type inside a C# 15 `extension(TReceiver receiver)` block, and expose an extension indexer (`public TValue? this[TKey key] => ...`) for key/index lookups when the receiver does not already declare a conflicting instance indexer.
+- **Requirement:** Group cohesive extension methods, properties, and indexers for an external or framework receiver type inside a C# 15 `extension(TReceiver receiver)` block (named receiver required; static extension blocks cannot declare indexers), and expose an extension indexer (`public TValue? this[TKey key] => ...`) for key/index lookups when the receiver does not already declare a conflicting instance indexer.
+- **Modifier Constraints:** Supports `get`/`set`, expression bodies, `ref`-returning accessors, `scoped` parameters, `[IndexerName]`, and multi-parameter indexers. Disallows `abstract`, `virtual`, `override`, `new`, `sealed`, `partial`, `protected`, and `init` (no `this` reference inside body).
 - **Code-Smell Threshold:** Flag static helper classes declaring `>= 2` `GetBy*(this TReceiver ...)` or `TryGet*(this TReceiver ...)` extension methods on the same receiver type that take a single strongly typed key or index parameter.
 
 ### Rule 5: Labeled `break` and `continue` (`IDE0410`)
-- **Requirement:** In nested `for`, `foreach`, `while`, or `do` loops (`>= 2` loop levels), use a descriptive loop label (`outerLoop:`, `batchLoop:`, `sheetLoop:`) with `break outerLoop;` or `continue outerLoop;` to exit or advance an enclosing loop directly.
+- **Requirement:** In nested `for`, `foreach`, `while`, or `do` loops (`>= 2` loop levels), use a descriptive loop label (`outerLoop:`, `batchLoop:`, `sheetLoop:`) with `break outerLoop;` or `continue outerLoop;` to exit or advance an enclosing loop directly. `break label;` targets enclosing loops or `switch`; `continue label;` targets loops only.
+- **Attachment & `finally` Semantics:** In chained labels (`a: b: while (...)`), only the directly attached label (`b`) targets the loop. Intervening `finally` blocks run innermost-to-outermost, and jumps cannot exit a `finally` block. Configure `IDE0410` via `csharp_style_prefer_labeled_jump_statements` in `.editorconfig`.
 - **Code-Smell Threshold:** Flag **100% (`> 0` occurrences)** of mutable boolean sentinel variables (`bool stopOuter = false;`, `bool skipBatch = false;`) or `goto` statements used to break/continue across nested loops.
+
+### Rule 6: Non-Virtual Static Interface Members (Multi-TFM / Older Runtime Compatibility)
+- **Requirement:** Non-virtual `static` helper members declared inside an `interface` (e.g., `public static decimal RoundAmount(...) => ...`) are usable in C# 15 even on older runtimes without Default Interface Implementation (DIM) support.
+- **Boundary:** Instance default implementations, `static abstract` / `static virtual` members, and `protected` interface modifiers still require DIM-capable runtimes.
+
+### Rule 7mell Threshold:** Flag **100% (`> 0` occurrences)** of mutable boolean sentinel variables (`bool stopOuter = false;`, `bool skipBatch = false;`) or `goto` statements used to break/continue across nested loops.
 
 ### Rule 6: Modern C# 15 Baseline Hygiene
 - **File-Scoped Namespaces:** Enforce `namespace MyCompany.MyService.Feature;` (`IDE0161`) across **100%** of `.cs` files (`0` block-indented namespaces).
@@ -274,7 +285,8 @@ public sealed class EndorsementTagFormatter(TimeProvider timeProvider)
         """;
 }
 ```
-
+4 → C# 15 Breaking Changes Checked:** Escaped `@closed` / `@union` / `@with(...)` collisions checked, minimal TFMs supply `System.Runtime.InteropServices.InAttribute` (`CS0518`), and ref-safety on collection expressions audited (see [C# 15 Engineering Reference](./references/c_15_language_features_skill.md)).
+- [ ] **C# 1
 ---
 
 ## 5. Verification Checklist

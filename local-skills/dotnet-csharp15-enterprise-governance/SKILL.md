@@ -1,20 +1,20 @@
 ---
 name: dotnet-csharp15-enterprise-governance
 title: ".NET 11 & C# 15 Enterprise Governance"
-description: "Enterprise .NET 11 and C# 15 coding standards, language features, runtime guardrails, and Clean Architecture rules. USE FOR: generating, refactoring, or reviewing .NET 11 (net11.0) and C# 15 code with union types, closed hierarchies, collection expression arguments, extension indexers, labeled break/continue, Enumerable.FullJoin, ReadOnlyMemoryStream/WritableMemoryStream, ZstandardStream, IAsyncStartupValidator, CQRS, EF Core 11, Repository Pattern, and Unit of Work. DO NOT USE FOR: legacy .NET Framework-only maintenance or non-.NET workloads."
+description: "Enterprise .NET 11 and C# 15 coding standards, language features, runtime guardrails, and Clean Architecture rules. USE FOR: generating, refactoring, or reviewing .NET 11 (net11.0) and C# 15 code with union types, closed hierarchies, collection expression arguments, extension indexers, labeled break/continue, non-virtual static interface members, C# 14 to C# 15 breaking changes, Enumerable.FullJoin, ReadOnlyMemoryStream/WritableMemoryStream, ZstandardStream, IAsyncStartupValidator, CQRS, EF Core 11, Repository Pattern, and Unit of Work. DO NOT USE FOR: legacy .NET Framework-only maintenance or non-.NET workloads."
 license: MIT
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
   target_framework: "net11.0"
   language_version: "15.0"
   pillar: "csharp15-dotnet11-core"
   category: "dotnet"
-  signal: ".NET 11 + C# 15 enterprise code generation or review: union types, closed hierarchies, [with(...)], extension indexers, labeled break/continue, FullJoin, memory streams, ZstandardStream, IAsyncStartupValidator, ASP.NET Core Web API, CQRS, EF Core 11, Repository Pattern, Unit of Work, AutoMapper"
+  signal: ".NET 11 + C# 15 enterprise code generation or review: union types, closed hierarchies, [with(...)], extension indexers, labeled break/continue, non-virtual static interface members, C# 14->15 breaking changes, FullJoin, memory streams, ZstandardStream, IAsyncStartupValidator, ASP.NET Core Web API, CQRS, EF Core 11, Repository Pattern, Unit of Work, AutoMapper"
 ---
 
 # .NET 11 & C# 15 Enterprise Engineering Governance
 
-You are generating, refactoring, and reviewing enterprise C# code targeting **.NET 11 (`net11.0`)** and **C# 15**. Every class, endpoint, handler, query, validator, and persistence adapter MUST adhere to the rules in this specification.
+You are generating, refactoring, and reviewing enterprise C# code targeting **.NET 11 (`net11.0`)** and **C# 15**. Every class, endpoint, handler, query, validator, and persistence adapter MUST adhere to the rules in this specification. For the complete C# 15 language reference, decision matrix, and breaking-changes checklist, see [C# 15 Engineering Reference](../csharp-15-modern-idioms/references/c_15_language_features_skill.md).
 
 ---
 
@@ -41,7 +41,8 @@ Before modifying or generating code in a `.NET` project under full governance (`
 ### 2.1 Union Types for Outcomes & Domain Errors (`public union ...`)
 * **MUST** use C# 15 `union` types to model discriminated outcomes (CQRS command/query results, validation errors, domain failures) instead of throwing exceptions for expected control flow or using loosely typed wrapper classes.
 * **MUST** handle all union cases exhaustively in `switch` expressions without a wildcard (`_`) catch-all arm so the compiler (`CS8509`) enforces updates whenever a case is added.
-* **SHOULD** use `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]` when serializing/deserializing multi-object C# 15 unions across JSON boundaries in .NET 11.
+* **SHOULD** use `[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]` when serializing/deserializing multi-object C# 15 unions across JSON boundaries in .NET 11, or subclass `JsonTypeClassifierFactory` for ambiguous non-object token kinds (e.g., `Guid` vs. `string`).
+* **MUST** prefer a custom `[Union]` `readonly struct` implementing `IUnion` with `HasValue` + `TryGetValue` (or nested `IUnionMembers`) on hot allocation-free paths storing value types, because shorthand `union` declarations box value-type cases into `object?`.
 
 ```csharp
 // BEFORE (.NET 10 / C# 14): Boilerplate result wrapper with runtime state flags
@@ -111,7 +112,7 @@ public static bool CanCancel(OrderStatus status) => status switch
 ```
 
 ### 2.3 Collection Expressions with Constructor Arguments (`[with(...)]`)
-* **MUST** use C# 15 collection expression `with(...)` elements as the first element inside `[...]` literals to pre-allocate collection capacity or supply comparers without falling back to constructor calls.
+* **MUST** u`with(...)` is **not** supported for `T[]`, `Span<T>`, or `ReadOnlySpan<T>`, disallows `dynamic` arguments, and does not participate in target-type overload resolution or generic type inference (`CS0411`). Iterals to pre-allocate collection capacity or supply comparers without falling back to constructor calls.
 * **NOTE**: In C# 15, `with(...)` inside a collection expression is parsed as constructor arguments; if calling a method literally named `with`, escape it as `@with(...)`.
 
 ```csharp
@@ -327,6 +328,10 @@ public sealed class EndpointOptionsValidator(IHttpClientFactory httpClientFactor
 }
 ```
 
+### 2.10 Non-Virtual Static Interface Members on Older Runtimes
+* **MAY** use non-virtual `static` helper members declared inside an `interface` (e.g., `public static decimal RoundAmount(...) => ...`) even when multi-targeting older runtimes without Default Interface Implementation (DIM) support.
+* **NOTE**: Instance default implementations, `static abstract` / `static virtual` members, and `protected` interface modifiers still require DIM-capable runtimes.
+
 ---
 
 ## 3. Robustness & Safety Guardrails
@@ -343,6 +348,7 @@ public sealed class EndpointOptionsValidator(IHttpClientFactory httpClientFactor
      - When ingesting external `double` values into a `decimal` domain model, apply explicit rounding (`decimal.Round((decimal)rawDouble, 6, MidpointRounding.ToEven)`) or parse from raw UTF-8/text directly into `decimal`.
      - When IEEE 754-2019 decimal floating-point semantics (including `NaN`/`Infinity` and accurate transcendental math) are required, use `.NET 11` `System.Numerics.Decimal64` or `Decimal128`.
    - **Other Mandatory .NET 11 Breaking-Change Checks**:
+     - C# 14 → C# 15 compiler breaking changes: Escape types named `closed`/`union` as `@closed`/`@union`, escape methods named `with(...)` at the start of `[...]` as `[@with(...), ...]`, verify minimal TFMs supply `System.Runtime.InteropServices.InAttribute` (`CS0518`), and check for `safe` type-name collisions if opting into preview memory safety rules.
      - `BackgroundService.ExecuteAsync`: Unhandled exceptions always terminate the host in .NET 11; wrap recurring worker loops in structured `try`/`catch (Exception ex) when (ex is not OperationCanceledException)` blocks.
      - `DeflateStream` and `GZipStream`: Empty payloads now emit valid format headers and footers; never check `compressedBytes.Length == 0` to detect empty input.
      - `ZipArchive`: Reads validate CRC32 checksums and throw `InvalidDataException` on corrupted entries.
