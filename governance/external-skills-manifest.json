@@ -1,0 +1,264 @@
+[
+  {
+    "name": "superpowers",
+    "title": "Superpowers",
+    "summary": "Plan implementation steps from an agreed feature specification.",
+    "repo_url": "https://github.com/obra/superpowers.git",
+    "local_path": "external-skills/superpowers",
+    "branch": "main",
+    "last_synced_commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "activation_triggers": {
+      "prompt_intents": [
+        "write an implementation plan"
+      ],
+      "project_types": [
+        "software project with a feature specification"
+      ]
+    },
+    "entries": [
+      "skills/writing-plans/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "mattpocock-skills",
+    "title": "Matt Pocock Skills",
+    "summary": "Question assumptions and surface edge cases in a proposed feature.",
+    "repo_url": "https://github.com/mattpocock/skills.git",
+    "local_path": "external-skills/mattpocock-skills",
+    "branch": "main",
+    "last_synced_commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+    "activation_triggers": {
+      "prompt_intents": [
+        "stress-test a plan",
+        "review requirement edge cases"
+      ],
+      "project_types": [
+        "feature proposal or design specification"
+      ]
+    },
+    "entries": [
+      "skills/productivity/grill-me/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "ecc",
+    "title": "ECC",
+    "summary": "Review an agent workflow and its configuration.",
+    "repo_url": "https://github.com/affaan-m/ECC.git",
+    "local_path": "external-skills/ecc",
+    "branch": "main",
+    "last_synced_commit": "88e768f5966094ce7ee163d205ce61c0a566ae31",
+    "activation_triggers": {
+      "prompt_intents": [
+        "review agent harness design"
+      ],
+      "project_types": [
+        "agent workflow configuration"
+      ]
+    },
+    "entries": [
+      "skills/agent-harness-construction/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "andrej-karpathy-skills",
+    "title": "Andrej Karpathy Skills",
+    "summary": "Review an implementation for unnecessary changes.",
+    "repo_url": "https://github.com/multica-ai/andrej-karpathy-skills.git",
+    "local_path": "external-skills/andrej-karpathy-skills",
+    "branch": "main",
+    "last_synced_commit": "2c606141936f1eeef17fa3043a72095b4765b9c2",
+    "activation_triggers": {
+      "prompt_intents": [
+        "review minimal-change scope"
+      ],
+      "project_types": [
+        "existing source code with a proposed patch"
+      ]
+    },
+    "entries": [
+      "skills/karpathy-guidelines/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "anthropic-skills",
+    "title": "Anthropic Skills",
+    "summary": "Generate Office or PDF documents using the requested format only.",
+    "repo_url": "https://github.com/anthropics/skills.git",
+    "local_path": "external-skills/anthropic-skills",
+    "branch": "main",
+    "last_synced_commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+    "activation_triggers": {
+      "prompt_intents": [
+        "generate DOCX",
+        "generate PPTX",
+        "generate XLSX",
+        "generate PDF"
+      ],
+      "project_types": [
+        "Office or PDF document deliverable"
+      ]
+    },
+    "entries": [
+      "skills/docx/SKILL.md",
+      "skills/pptx/SKILL.md",
+      "skills/xlsx/SKILL.md",
+      "skills/pdf/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "ponytail",
+    "title": "Ponytail",
+    "summary": "Identify a simpler implementation for a specific task.",
+    "repo_url": "https://github.com/DietrichGebert/ponytail.git",
+    "local_path": "external-skills/ponytail",
+    "branch": "main",
+    "last_synced_commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+    "activation_triggers": {
+      "prompt_intents": [
+        "simplify an overengineered implementation"
+      ],
+      "project_types": [
+        "software implementation with redundant complexity"
+      ]
+    },
+    "entries": [
+      "skills/ponytail/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "ui-ux-pro-max",
+    "title": "UI/UX Pro Max",
+    "summary": "Design frontend interfaces and interaction patterns.",
+    "repo_url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
+    "local_path": "external-skills/ui-ux-pro-max",
+    "branch": "main",
+    "last_synced_commit": "e9d49eefb2d06d74e558456a66f664bd4c3e9486",
+    "activation_triggers": {
+      "prompt_intents": [
+        "design UI",
+        "redesign user flows"
+      ],
+      "project_types": [
+        "frontend UI"
+      ]
+    },
+    "entries": [
+      ".claude/skills/ui-ux-pro-max/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "graphify",
+    "title": "Graphify",
+    "summary": "Map code relationships as a graph.",
+    "repo_url": "https://github.com/Graphify-Labs/graphify.git",
+    "local_path": "external-skills/graphify",
+    "branch": "v8",
+    "last_synced_commit": "93060102f482ff4c757344187fe51b0192bdc3ad",
+    "activation_triggers": {
+      "prompt_intents": [
+        "build a dependency graph",
+        "generate a knowledge graph"
+      ],
+      "project_types": [
+        "source repository with related modules"
+      ]
+    },
+    "entries": [
+      "skills/graphify/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "caveman",
+    "title": "Caveman",
+    "summary": "Use explicitly requested terse technical phrasing.",
+    "repo_url": "https://github.com/JuliusBrussee/caveman.git",
+    "local_path": "external-skills/caveman",
+    "branch": "main",
+    "last_synced_commit": "95227c7c981aa64e97c2398cb3d704e2612fe4b7",
+    "activation_triggers": {
+      "prompt_intents": [
+        "explicitly request compressed technical wording"
+      ],
+      "project_types": [
+        "technical project communication"
+      ]
+    },
+    "entries": [
+      "skills/caveman/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "addy-agent-skills",
+    "title": "Addy Agent Skills",
+    "summary": "Review application code for engineering quality.",
+    "repo_url": "https://github.com/addyosmani/agent-skills.git",
+    "local_path": "external-skills/addy-agent-skills",
+    "branch": "main",
+    "last_synced_commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+    "activation_triggers": {
+      "prompt_intents": [
+        "review application code quality"
+      ],
+      "project_types": [
+        "application with reviewable code changes"
+      ]
+    },
+    "entries": [
+      "skills/code-review-and-quality/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "understand-anything",
+    "title": "Understand Anything",
+    "summary": "Explain architecture and module responsibilities.",
+    "repo_url": "https://github.com/KnowifyLab/Understand-Anything.git",
+    "local_path": "external-skills/understand-anything",
+    "branch": "main",
+    "last_synced_commit": "865ea118445ac0455f96ad2b2af037663e428c1b",
+    "activation_triggers": {
+      "prompt_intents": [
+        "explain repository architecture"
+      ],
+      "project_types": [
+        "existing multi-module codebase"
+      ]
+    },
+    "entries": [
+      "understand-anything-plugin/skills/understand-explain/SKILL.md"
+    ],
+    "never_auto_activate": true
+  },
+  {
+    "name": "impeccable",
+    "title": "Impeccable",
+    "summary": "Critique and refine frontend visual design.",
+    "repo_url": "https://github.com/pbakaus/impeccable.git",
+    "local_path": "external-skills/impeccable",
+    "branch": "main",
+    "last_synced_commit": "dfc1d237aa85aace4f0a0b5d3dfd14a41626803a",
+    "activation_triggers": {
+      "prompt_intents": [
+        "critique UI design",
+        "polish visual hierarchy"
+      ],
+      "project_types": [
+        "existing frontend UI"
+      ]
+    },
+    "entries": [
+      ".agents/skills/impeccable/SKILL.md"
+    ],
+    "never_auto_activate": true
+  }
+]

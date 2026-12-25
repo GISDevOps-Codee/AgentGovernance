@@ -1,5 +1,7 @@
 # Skill routing
 
+After applicable local consent, match [external metadata](governance/external-skills-manifest.json) separately. Require explicit external approval before loading.
+
 Match metadata AND task. PackageVersion alone is not a reference; conditional or imported values may be unknown. Follow only the relevant section. Read skill bodies only after approval.
 
 | Metadata or task | Section |

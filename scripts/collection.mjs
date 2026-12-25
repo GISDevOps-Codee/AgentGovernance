@@ -328,7 +328,7 @@ export function collect(checkout, stage, commit) {
   }
   const headings = baseline.map(category => `| ${signals[category]} | [${category}](#${category}) |`);
   const sections = baseline.map(category => `## ${category}\n\n| Requested task or specific evidence | Skill |\n|---|---|\n${rows.get(category).sort().join('\n')}`);
-  add('SKILL-INDEX.md', `# Skill routing\n\nMatch metadata AND task. PackageVersion alone is not a reference; conditional or imported values may be unknown. Follow only the relevant section. Read skill bodies only after approval.\n\n| Metadata or task | Section |\n|---|---|\n${headings.join('\n')}\n\n${sections.join('\n\n')}\n`);
+  add('SKILL-INDEX.md', `# Skill routing\n\nAfter applicable local consent, match [external metadata](governance/external-skills-manifest.json) separately. Require explicit external approval before loading.\n\nMatch metadata AND task. PackageVersion alone is not a reference; conditional or imported values may be unknown. Follow only the relevant section. Read skill bodies only after approval.\n\n| Metadata or task | Section |\n|---|---|\n${headings.join('\n')}\n\n${sections.join('\n\n')}\n`);
   const lock = { schemaVersion: 2, packagingRevision: 2, repository: url, commit, categories, missingOrEmpty: [], additional: [...observed].filter(key => !baseline.includes(key)).sort(), manifestSources, skills, files };
   return lock;
 }
