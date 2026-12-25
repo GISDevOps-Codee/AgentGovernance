@@ -150,6 +150,12 @@ flowchart TD
 
 </details>
 
+### .NET architecture example
+
+[![AgentGovernance .NET architecture showing developer tools, skill sources, approval steps and maintenance pipelines](docs/dotnet-architecture.jpeg)](docs/dotnet-architecture.jpeg)
+
+This example shows the .NET workflow. Other stacks skip the Shared.Foundation checklist. The assistant reports which skills it applied; persistent audit logs and compliance reports require separate tooling.
+
 ## Skill selection
 
 ### Cross-stack routing
