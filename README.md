@@ -4,20 +4,20 @@ A standalone, skills-only distribution of the .NET team's work, with a local tar
 
 ## Optional external skills
 
-The 12 Git submodules under `external-skills/` are not global plugins. Keep overrides in [governance](governance/external-skills.md), never inside a checkout. Match the prompt and project using the [registry](governance/external-skills-manifest.json), then approve the named choice separately. For example, requesting a visual critique of an existing frontend can offer Impeccable. Microsoft `Update` remains independent.
+The 12 vendored directories under `external-skills/` are not global plugins. Keep overrides in [governance](governance/external-skills.md). Match the prompt and project using the [registry](governance/external-skills-manifest.json), then approve the named choice separately. For example, requesting a visual critique of an existing frontend can offer Impeccable. Microsoft `Update` remains independent.
 
-With Git and Node 20+, initialize the recorded pins after cloning or pulling. Do not use `--remote` for initialization.
+An ordinary clone includes every implementation. Updates require Git and Node 20+. Check first, review the commits, then separately approve one repository or all pending updates.
 
 ```bash
-git submodule update --init -- external-skills
 ./scripts/update-skills.sh --check
-./scripts/update-skills.sh --skill superpowers
+./scripts/update-skills.sh --repo caveman --dry-run
+./scripts/update-skills.sh --repo caveman
 ./scripts/update-skills.sh --all
 ```
 
-PowerShell: `pwsh -File scripts/update-skills.ps1 --check` accepts the same options. Check compares remote branch tips and previews up to ten commits per changed parent in temporary storage. Single and bulk updates repeat the preview. No arguments means bulk review. Type the exact scoped approval shown only after reviewing the revisions; any other answer cancels. Updates fast-forward to the approved commits only. Review and commit the changed gitlinks and manifest together; the updater never stages or commits them.
+PowerShell: `pwsh -File scripts/update-skills.ps1 --check` accepts the same options. `--skill` aliases `--repo`; `--dry-run` aliases `--check`. No scope means all. Changed branches are fetched into temporary storage outside the workspace. Review up to ten commits and the diff summary. Only the exact scoped approval shown authorizes applying changes. The updater applies the upstream delta, leaves unrelated files alone, and records the approved revision and UTC timestamp. Review and stage the vendored changes and manifest together before the next update; the updater never stages or commits them.
 
-On failure, inspect `git status` and `git submodule status`. Preserve local edits; resolve dirty, divergent or mismatched checkouts before retrying. Earlier successful updates stay recorded. If interrupted, verify each checkout against the registry and remove stale registry `.lock` or `.lock.tmp` files only after confirming no updater is active. Recheck before retrying.
+On failure, inspect `git status`. Preserve local edits and reconcile any differences from the recorded revision before retrying. Earlier successful updates stay recorded. If interrupted, verify each directory against the registry and remove stale registry `.lock` or `.lock.tmp` files only after confirming no updater is active. Recheck before retrying.
 
 ## Start here
 
