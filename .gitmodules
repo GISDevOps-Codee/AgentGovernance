@@ -1,0 +1,48 @@
+[submodule "external-skills/superpowers"]
+	path = external-skills/superpowers
+	url = https://github.com/obra/superpowers.git
+	branch = main
+[submodule "external-skills/mattpocock-skills"]
+	path = external-skills/mattpocock-skills
+	url = https://github.com/mattpocock/skills.git
+	branch = main
+[submodule "external-skills/ecc"]
+	path = external-skills/ecc
+	url = https://github.com/affaan-m/ECC.git
+	branch = main
+[submodule "external-skills/andrej-karpathy-skills"]
+	path = external-skills/andrej-karpathy-skills
+	url = https://github.com/multica-ai/andrej-karpathy-skills.git
+	branch = main
+[submodule "external-skills/anthropic-skills"]
+	path = external-skills/anthropic-skills
+	url = https://github.com/anthropics/skills.git
+	branch = main
+[submodule "external-skills/ponytail"]
+	path = external-skills/ponytail
+	url = https://github.com/DietrichGebert/ponytail.git
+	branch = main
+[submodule "external-skills/ui-ux-pro-max"]
+	path = external-skills/ui-ux-pro-max
+	url = https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git
+	branch = main
+[submodule "external-skills/graphify"]
+	path = external-skills/graphify
+	url = https://github.com/Graphify-Labs/graphify.git
+	branch = v8
+[submodule "external-skills/caveman"]
+	path = external-skills/caveman
+	url = https://github.com/JuliusBrussee/caveman.git
+	branch = main
+[submodule "external-skills/addy-agent-skills"]
+	path = external-skills/addy-agent-skills
+	url = https://github.com/addyosmani/agent-skills.git
+	branch = main
+[submodule "external-skills/understand-anything"]
+	path = external-skills/understand-anything
+	url = https://github.com/KnowifyLab/Understand-Anything.git
+	branch = main
+[submodule "external-skills/impeccable"]
+	path = external-skills/impeccable
+	url = https://github.com/pbakaus/impeccable.git
+	branch = main
