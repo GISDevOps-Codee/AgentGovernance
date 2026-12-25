@@ -7,6 +7,7 @@
     "local_path": "external-skills/superpowers",
     "branch": "main",
     "last_synced_commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "write an implementation plan"
@@ -28,6 +29,7 @@
     "local_path": "external-skills/mattpocock-skills",
     "branch": "main",
     "last_synced_commit": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "stress-test a plan",
@@ -50,6 +52,7 @@
     "local_path": "external-skills/ecc",
     "branch": "main",
     "last_synced_commit": "88e768f5966094ce7ee163d205ce61c0a566ae31",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "review agent harness design"
@@ -71,6 +74,7 @@
     "local_path": "external-skills/andrej-karpathy-skills",
     "branch": "main",
     "last_synced_commit": "2c606141936f1eeef17fa3043a72095b4765b9c2",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "review minimal-change scope"
@@ -92,6 +96,7 @@
     "local_path": "external-skills/anthropic-skills",
     "branch": "main",
     "last_synced_commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "generate DOCX",
@@ -119,6 +124,7 @@
     "local_path": "external-skills/ponytail",
     "branch": "main",
     "last_synced_commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "simplify an overengineered implementation"
@@ -139,7 +145,8 @@
     "repo_url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
     "local_path": "external-skills/ui-ux-pro-max",
     "branch": "main",
-    "last_synced_commit": "e9d49eefb2d06d74e558456a66f664bd4c3e9486",
+    "last_synced_commit": "5d580c32798bb449a667760551e4aeec8c257093",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "design UI",
@@ -162,6 +169,7 @@
     "local_path": "external-skills/graphify",
     "branch": "v8",
     "last_synced_commit": "93060102f482ff4c757344187fe51b0192bdc3ad",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "build a dependency graph",
@@ -184,6 +192,7 @@
     "local_path": "external-skills/caveman",
     "branch": "main",
     "last_synced_commit": "95227c7c981aa64e97c2398cb3d704e2612fe4b7",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "explicitly request compressed technical wording"
@@ -205,6 +214,7 @@
     "local_path": "external-skills/addy-agent-skills",
     "branch": "main",
     "last_synced_commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "review application code quality"
@@ -226,6 +236,7 @@
     "local_path": "external-skills/understand-anything",
     "branch": "main",
     "last_synced_commit": "865ea118445ac0455f96ad2b2af037663e428c1b",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "explain repository architecture"
@@ -247,6 +258,7 @@
     "local_path": "external-skills/impeccable",
     "branch": "main",
     "last_synced_commit": "dfc1d237aa85aace4f0a0b5d3dfd14a41626803a",
+    "last_synced_at": "2026-12-25T15:01:14.699Z",
     "activation_triggers": {
       "prompt_intents": [
         "critique UI design",

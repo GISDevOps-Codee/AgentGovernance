@@ -22,6 +22,7 @@ test('external discovery requires two trigger dimensions and explicit approval',
     assert.ok(skill.activation_triggers.prompt_intents.length && skill.activation_triggers.project_types.length);
     assert.equal(skill.local_path, `external-skills/${skill.name}`);
     assert.match(skill.last_synced_commit, /^[a-f0-9]{40}$/);
+    assert.equal(new Date(skill.last_synced_at).toISOString(), skill.last_synced_at);
     assert.ok(skill.entries.every(entry => !entry.includes('..') && !path.isAbsolute(entry)));
   }
 });
@@ -40,15 +41,26 @@ test('preview, cancellation, changed approval, scoped and bulk fast-forwards', c
   const advance = (skill, message) => {
     const ref = `refs/heads/${skill.branch}`;
     const parent = message === 'initial' ? [] : ['-p', git(skill.repo_url, 'rev-parse', ref)];
-    const tip = git(skill.repo_url, 'commit-tree', git(skill.repo_url, 'mktree'), ...parent, '-m', message);
+    fs.writeFileSync(path.join(skill.repo_url, 'skill.txt'), message);
+    if (message === 'initial') fs.writeFileSync(path.join(skill.repo_url, 'old.txt'), 'old');
+    else {
+      fs.rmSync(path.join(skill.repo_url, 'old.txt'), { force: true });
+      fs.writeFileSync(path.join(skill.repo_url, 'new.bin'), Buffer.from([0, 255]));
+    }
+    git(skill.repo_url, 'add', '-A');
+    const tip = git(skill.repo_url, 'commit-tree', git(skill.repo_url, 'write-tree'), ...parent, '-m', message);
     git(skill.repo_url, 'update-ref', ref, tip);
     return tip;
   };
   const records = [skills[0], skills.find(skill => skill.name === 'graphify')].map(source => {
     const skill = { ...source, repo_url: path.join(root, source.name) };
-    git(root, 'init', '--bare', '-q', '-b', skill.branch, skill.repo_url);
+    git(root, 'init', '-q', '-b', skill.branch, skill.repo_url);
     skill.last_synced_commit = advance(skill, 'initial');
-    git(root, 'submodule', 'add', '-q', '-b', skill.branch, skill.repo_url, skill.local_path);
+    const dir = path.join(root, skill.local_path);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const name of ['skill.txt', 'old.txt']) fs.copyFileSync(path.join(skill.repo_url, name), path.join(dir, name));
+    fs.writeFileSync(path.join(dir, 'wrapper.txt'), 'local');
+    git(root, 'add', skill.local_path);
     return skill;
   });
   const original = JSON.stringify(records, null, 2) + '\n';
@@ -62,15 +74,31 @@ test('preview, cancellation, changed approval, scoped and bulk fast-forwards', c
   assert.equal(preview.status, 0, preview.stderr);
   assert.match(preview.stdout, /first change/);
   assert.equal(fs.readFileSync(file, 'utf8'), original);
-  assert.equal(git(path.join(root, first.local_path), 'rev-parse', 'origin/main'), first.last_synced_commit);
+  const dir = path.join(root, first.local_path);
+  const dry = run(['--repo', first.name, '--dry-run']);
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.doesNotMatch(dry.stdout, /second change/);
+  assert.equal(fs.readFileSync(path.join(dir, 'skill.txt'), 'utf8'), 'initial');
+  assert.equal(fs.existsSync(path.join(dir, '.git')), false);
   assert.notEqual(run(one, 'no\n').status, 0);
   assert.notEqual(run(['--skill', 'unknown']).status, 0);
   const latest = advance(first, 'newer change');
   assert.notEqual(run(one, approve(first.name, [{ skill: first, tip }])).status, 0);
   assert.deepEqual(read(), records);
-  const result = run(one, approve(first.name, [{ skill: first, tip: latest }]));
+  const approval = approve(first.name, [{ skill: first, tip: latest }]);
+  fs.writeFileSync(`${file}.lock.tmp`, 'occupied');
+  assert.notEqual(run(one, approval).status, 0);
+  assert.equal(git(root, 'diff', '--name-only'), '');
+  assert.equal(fs.existsSync(path.join(dir, 'new.bin')), false);
+  fs.unlinkSync(`${file}.lock.tmp`);
+  const result = run(['--repo', first.name], approval);
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(read(), [{ ...first, last_synced_commit: latest }, second]);
+  assert.deepEqual(read(), [{ ...first, last_synced_commit: latest, last_synced_at: read()[0].last_synced_at }, second]);
+  assert.equal(fs.readFileSync(path.join(dir, 'skill.txt'), 'utf8'), 'newer change');
+  assert.equal(fs.readFileSync(path.join(dir, 'wrapper.txt'), 'utf8'), 'local');
+  assert.equal(fs.existsSync(path.join(dir, 'old.txt')), false);
+  assert.deepEqual(fs.readFileSync(path.join(dir, 'new.bin')), Buffer.from([0, 255]));
+  git(root, 'add', first.local_path);
   const dirty = path.join(root, second.local_path, 'local.txt');
   fs.writeFileSync(dirty, 'local');
   const all = approve('all', [{ skill: second, tip: next }]);
