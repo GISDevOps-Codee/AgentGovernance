@@ -1,6 +1,8 @@
 # AgentGovernance
 
-AgentGovernance helps teams guide AI coding assistants on .NET projects. It combines skills from [dotnet/skills](https://github.com/dotnet/skills), local **Shared.Foundation** architecture rules and a checklist that lets you choose which guidance applies before the assistant works on your project.
+AgentGovernance helps teams choose which guidance an AI assistant uses for a task. You can plan a feature, review code, explore a repository, design a frontend or prepare a document **without a .NET project**. The assistant matches your request and project type to a registry of opt-in skills and asks before loading a match.
+
+For **.NET projects**, an additional checklist runs first. It combines [dotnet/skills](https://github.com/dotnet/skills) with local enterprise guidance and a mandatory Shared.Foundation baseline.
 
 This is an independent collection of instructions, plugins and maintenance tools, not a Microsoft product or a runtime policy engine. The assistant must load the policy and honor it. Installing a plugin makes skills discoverable; it does not activate them or grant consent.
 
@@ -10,11 +12,12 @@ This is an independent collection of instructions, plugins and maintenance tools
 
 | For | Benefit | How it helps in practice |
 | --- | --- | --- |
+| Teams | One workflow across stacks | Use the same selection process for a frontend critique, a Python code review or an architecture walkthrough without imposing .NET conventions on those projects. |
 | Developers | Less repeated prompting | Define team conventions once in the target policy instead of explaining them in every chat. |
 | Developers | More relevant guidance | Match the request against project metadata. A request to run one test need not bring in migration guidance. |
 | Developers | Control before execution | Review recommendations, choose individual skills or cancel before the assistant runs commands or changes the target. |
 | Developers | Smaller context and offline access | Read approved guidance from the checkout without a live lookup. Selective registration can reduce the metadata a host loads. |
-| Architects | Consistent application boundaries | Shared.Foundation takes precedence when generic examples conflict with repository, transaction or error-handling rules. |
+| .NET architects | Consistent application boundaries | Shared.Foundation takes precedence when generic examples conflict with repository, transaction or error-handling rules. |
 | Reviewers | Easier handoffs | Compare the proposed checklist with the final skills summary to see which conventions informed the work. |
 | Teams | Repeatable onboarding | Reuse the same policy across editors and cloud sessions, check setup with a sample prompt and optionally pin a workstation SDK. |
 | Teams | Focused modernization | Select API, testing, security, performance or upgrade guidance independently so a framework migration need not become a broad refactor. |
@@ -33,7 +36,7 @@ This is an independent collection of instructions, plugins and maintenance tools
 | [External registry](governance/external-skills-manifest.json) | 12 separately maintained collections included in a normal clone. Only matching entries are offered, with their own approval. These are not global plugins. |
 | [Developer tools](tools/README.md) | Optional PowerShell setup for workstations and unattended VMs, including SDK version selection, installation scope and environment configuration. |
 
-**Check the fit first.** Every governed .NET task uses Shared.Foundation, even when you skip all optional skills. The policy is intended for teams that want those conventions. It does not install Shared.Foundation in your application or migrate your project automatically.
+**Choose the right path.** For non-.NET work, use the [external registry](governance/external-skills-manifest.json) directly through the target policy. No Microsoft plugin, .NET SDK or Shared.Foundation dependency is required. For .NET work, skipping optional skills still leaves Shared.Foundation active. The policy does not install packages or migrate your project.
 
 ## Repository structure
 
@@ -74,16 +77,37 @@ You can read the checked-in skills offline without Node.js or a .NET SDK. For a 
    ```
 
 2. Follow the [target bootstrap](examples/bootstrap.md). Merge the text of [AGENTS.md](AGENTS.md) into the instruction file your assistant loads **in the target**. Preserve existing rules, resolve conflicts and declare `../dotnet-agent-governance` as the governance root relative to the target. Record the reviewed governance commit for future upgrades.
-3. Choose one discovery method: allow direct reads from the governance root after selection, link individual skills into the target, or install selected plugins. Start with direct reads if the host supports them. The bootstrap includes Bash symlink and PowerShell junction examples.
-4. Start a fresh chat in the target. In VS Code, run `code dotnet-workspace.code-workspace` from this checkout and explicitly select **Target application**. Confirm the target instructions loaded, then try this prompt with a test class from your project:
+3. For cross-stack tasks, make the external policy and registry readable. Do not link or register the external collections globally. For .NET skills, choose direct reads after selection, individual links or selected plugins. The bootstrap includes Bash symlink and PowerShell junction examples.
+4. Start a fresh chat in the target. In VS Code, run `code dotnet-workspace.code-workspace` from this checkout and explicitly select **Target application**. Confirm the target instructions loaded, then try a prompt that describes your project and task:
 
-> Run only the OrderServiceTests in the test project and explain any failures.
+> **Frontend:** This is an existing React checkout page. Critique its visual hierarchy.
+
+> **.NET:** Run only the OrderServiceTests in the .NET test project and explain any failures.
 
 **Expected first response:** a skills checklist, or a question if the target or project evidence is unclear. The assistant should wait before running tests, reading implementation files or editing anything. Reply `Cancel` to finish this check without execution. If work starts immediately, check the target instructions before using the setup on a real task.
 
 ## Example tasks
 
-The request and project metadata together determine the checklist. These examples show why that matters.
+### Across stacks
+
+These examples cover all 12 registered collections. Each match depends on both the task and the project or deliverable. Approval covers the specific registered entry, not an entire collection.
+
+| Task and context | Example request | Possible match |
+| --- | --- | --- |
+| Feature specification | “Write an implementation plan for this approved export feature.” | Superpowers |
+| Proposed requirements | “Stress-test this subscription plan for missing edge cases.” | Matt Pocock Skills |
+| Agent configuration | “Review how this agent workflow coordinates tools and approvals.” | ECC |
+| Proposed patch | “Check whether this Python patch changes more than necessary.” | Andrej Karpathy Skills |
+| Document deliverable | “Generate a PDF from these release notes.” | Anthropic Skills |
+| Overcomplicated implementation | “Simplify the redundant layers in this Java service.” | Ponytail |
+| Frontend design | “Redesign the signup flow for this web app.” | UI/UX Pro Max |
+| Related source modules | “Build a dependency graph of these Go packages.” | Graphify |
+| Technical communication | “Use compressed technical wording for this status update.” | Caveman |
+| Application changes | “Review the engineering quality of these API changes.” | Addy Agent Skills |
+| Multi-module repository | “Explain the architecture and responsibilities of these modules.” | Understand Anything |
+| Existing frontend | “Critique the visual hierarchy of this checkout page.” | Impeccable |
+
+### .NET projects
 
 | In a project with... | Try asking... | Why the guidance matters |
 | --- | --- | --- |
@@ -92,15 +116,14 @@ The request and project metadata together determine the checklist. These example
 | A service with high allocations | “Help me measure allocations in the import worker before changing it.” | Choose diagnostics first, then use runtime and C# performance guidance for measured bottlenecks. |
 | A test project | “Move this suite to Microsoft.Testing.Platform and verify the CI filters.” | Distinguish a platform migration from simply choosing the right command to run tests. |
 | An older target framework | “Plan the .NET 11 upgrade and identify which C# changes can wait.” | Separate SDK, package and compatibility work from optional syntax refactoring. |
-| A frontend needing a visual review | “Critique the visual hierarchy of the checkout page.” | The separate external checklist can offer Impeccable when both the request and project match. |
 
 The [routing index](SKILL-INDEX.md) also covers AI integration, Blazor, MAUI, WinForms, MSBuild, NuGet and template authoring. Use it to find skill directories and invocation restrictions. The distribution does not provision upstream agents, MCP servers, language servers or host workflows.
 
 ## System architecture and flow
 
-For a .NET task, the assistant coordinates discovery and approval inside the target session.
+Only .NET work goes through the local checklist. Both paths check the external registry. Without a match, no external skill is offered or loaded.
 
-[![System flow: match project evidence, request consent, apply approved skills and report results](docs/system-flow.svg)](docs/system-flow.svg)
+[![Non-.NET tasks go straight to external matching. .NET tasks require local selection first.](docs/system-flow.svg)](docs/system-flow.svg)
 
 <details>
 <summary>View editable Mermaid diagram</summary>
@@ -109,23 +132,33 @@ For a .NET task, the assistant coordinates discovery and approval inside the tar
 flowchart TD
   Request[User request in the target host] --> Match[Match task and project metadata]
   Policy[Target policy] --> Match
-  Catalog[Skill metadata and manifests] --> Match
-  Match --> Local{Approve .NET checklist?}
+  Match --> Stack{.NET task?}
+  Stack -->|Yes| Local{Approve .NET checklist?}
+  Catalog[.NET skill catalog] --> Local
+  Stack -->|No| Route{External match?}
   Local -->|Cancel| Halt[Stop without target work]
-  Local -->|Proceed with Shared.Foundation| Route{External match?}
+  Local -->|Proceed with Shared.Foundation| Route
   Registry[External registry] --> Route
   Route -->|Yes| Consent{Separate approval?}
   Consent -->|Cancel| Halt
-  Consent -->|Approve selected entries| Load[Load approved guidance]
-  Consent -->|Skip external skills| Load
-  Route -->|No| Load
-  Load --> Work[Perform the requested task]
+  Consent -->|Approve selected entries| Load[Load approved external entries]
+  Consent -->|Skip external skills| Work[Continue under applicable local rules]
+  Route -->|No| Work
+  Load --> Work
   Work --> Report[Report results and Applied Governance Skills]
 ```
 
 </details>
 
 ## Skill selection
+
+### Cross-stack routing
+
+Follow the [external policy](governance/external-skills.md) directly for non-.NET tasks and after local selection for .NET. Use supplied or permitted project evidence. If the stack is unclear, ask for context. A collection name alone is not a match.
+
+For matching entries, review the separate checklist. Reply `Recommended`, select numbers or titles, choose `All`, skip with `None`, or stop with `Cancel`. Only approved entries at their recorded revisions may be loaded. Approval does not authorize commands, updates or sibling skills. Local rules still apply.
+
+### .NET checklist
 
 [AGENTS.md](AGENTS.md) is the authoritative policy for .NET project creation, edits, reviews, migrations and architecture work.
 
@@ -150,13 +183,9 @@ After selection, the assistant reads approved skills and necessary references. [
 
 The assistant ends with **Applied Governance Skills**, listing the titles and slugs it used. A new session, different target or material change of scope requires fresh approval.
 
-### External skills
-
-The [external policy](governance/external-skills.md) applies separately, after local selection when applicable. Both the prompt intent and project type must match the registry. Approve only the entries you need on the separate checklist, or reply `None` to skip them. The assistant may read only the approved entry at the recorded revision. Do not register the entire `external-skills/` tree. Activation never authorizes an update.
-
 ## Host setup
 
-Use the [bootstrap instructions](examples/bootstrap.md) before registering skills. The marketplace name is `dotnet-governance`; the local plugin is `dotnet-enterprise-governance`. Imported plugins use names such as `dotnet-aspnetcore` and `dotnet-test`.
+Use the [bootstrap instructions](examples/bootstrap.md) to place the policy in the target. The marketplace and plugin examples below are for .NET discovery only. The marketplace name is `dotnet-governance`; the local plugin is `dotnet-enterprise-governance`.
 
 | Host | Where to put the policy and how to verify discovery |
 | --- | --- |
@@ -196,7 +225,7 @@ npm run catalog -- --prompt "Refactor an ASP.NET Core controller to C# 15"
 npm test
 ```
 
-The [catalog CLI](scripts/catalog.mjs) previews prompt-based ranking. Omit `--prompt` to list local skills or add `--json` for structured output. It does not inspect your application or approve work. Offline tests cover collection integrity, policy text, update conflicts, rollback and documentation sync. They do not prove a host will follow instructions.
+The [catalog CLI](scripts/catalog.mjs) previews .NET skill ranking, not external routing. Omit `--prompt` to list local skills or add `--json` for structured output. It does not inspect your application or approve work. Offline tests cover collection integrity, policy text, update conflicts, rollback and documentation sync. They do not prove a host will follow instructions.
 
 For optional SDK provisioning, review the [setup parameters and side effects](tools/README.md) before running [Setup-DotNetEnvironment.ps1](tools/Setup-DotNetEnvironment.ps1). Use `-SdkVersion` to pin a version, `-Scope User` for a user installation or `-NonInteractive` for unattended setup. The script can change environment variables and shell startup configuration.
 
