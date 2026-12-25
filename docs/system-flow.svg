@@ -1,21 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 510" role="img" aria-labelledby="title">
-  <title id="title">Governed .NET session from request to approval, execution and reporting</title>
+  <title id="title">Cross-stack skill routing with an additional local checklist for .NET</title>
   <style>text{font:18px sans-serif;text-anchor:middle;fill:#193548}.head{font:bold 20px sans-serif}.white{fill:white}.arrow{stroke:#496678;stroke-width:2.5;fill:none;marker-end:url(#tip)}</style>
   <defs><marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#496678" d="M0 0L6 3L0 6Z"/></marker></defs>
   <rect width="960" height="510" fill="#f5f8fa"/>
   <g fill="#e1edf9">
     <rect x="20" y="18" width="270" height="54" rx="7"/><rect x="315" y="18" width="330" height="54" rx="7"/><rect x="670" y="18" width="270" height="54" rx="7"/>
   </g>
-  <text x="155" y="51">User request</text><text x="480" y="51">Target policy and metadata</text><text x="805" y="51">Skill catalog</text>
+  <text x="155" y="51">User request</text><text x="480" y="51">Target policy</text><text x="805" y="51">Project context</text>
   <path class="arrow" d="M155 72V136H254"/><path class="arrow" d="M480 72V107"/><path class="arrow" d="M805 72V136H706"/>
   <rect x="255" y="108" width="450" height="56" rx="7" fill="#245b91"/>
-  <text class="head white" x="480" y="143">Assistant proposes matching skills</text>
+  <text class="head white" x="480" y="143">Is this a .NET task?</text>
+  <path class="arrow" d="M255 136H111V295H340V319"/>
+  <text class="head" x="111" y="120">Other stacks</text>
   <path class="arrow" d="M480 164V194"/>
   <rect x="255" y="195" width="450" height="78" rx="7" fill="#fcebdc" stroke="#984516"/>
-  <text class="head" x="480" y="225">You approve the .NET checklist</text><text x="480" y="253">Shared.Foundation stays required</text>
+  <text class="head" x="480" y="225">.NET only: approve local skills</text><text x="480" y="253">Shared.Foundation stays required</text>
   <path class="arrow" d="M480 273V319"/>
   <rect x="255" y="320" width="450" height="72" rx="7" fill="#fcebdc" stroke="#984516"/>
-  <text class="head" x="480" y="348">Matching external skills?</text><text x="480" y="374">Approve separately or skip them</text>
+  <text class="head" x="480" y="348">Match task and project type</text><text x="480" y="374">If matched, approve or skip external skills</text>
   <rect x="16" y="329" width="190" height="54" rx="7" fill="#e1edf9"/><text x="111" y="362">External registry</text><path class="arrow" d="M206 356H254"/>
   <path class="arrow" d="M705 234H843V260"/><path class="arrow" d="M705 356H843V328"/>
   <rect x="750" y="261" width="186" height="66" rx="7" fill="#f9dede"/><text class="head" x="843" y="288">Cancel</text><text x="843" y="312">No target work</text>
