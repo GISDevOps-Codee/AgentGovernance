@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 396" role="img" aria-labelledby="title">
+  <title id="title">AgentGovernance repository structure by responsibility</title>
+  <style>text{font:18px sans-serif;fill:#193548}.heading{font:bold 21px sans-serif;fill:white}.path{font:bold 18px monospace}</style>
+  <rect width="960" height="396" fill="#f5f8fa"/>
+  <path d="M480 65V106M168 106V86H792V106" fill="none" stroke="#567587" stroke-width="3"/>
+  <rect x="340" y="15" width="280" height="50" rx="7" fill="#193548"/>
+  <text class="heading" x="480" y="48" text-anchor="middle">AgentGovernance</text>
+  <g transform="translate(20 106)">
+    <rect width="296" height="270" rx="7" fill="#e1edf9"/>
+    <rect width="296" height="46" rx="7" fill="#245b91"/>
+    <text class="heading" x="18" y="31">Policy and setup</text>
+    <text x="18" y="80" class="path">AGENTS.md</text><text x="18" y="105">Session rules</text>
+    <text x="18" y="145" class="path">governance/</text><text x="18" y="170">External skill routing</text>
+    <text x="18" y="210" class="path">docs/ + examples/</text><text x="18" y="235">Host setup and checks</text>
+  </g>
+  <g transform="translate(332 106)">
+    <rect width="296" height="270" rx="7" fill="#dbf3ed"/>
+    <rect width="296" height="46" rx="7" fill="#076a60"/>
+    <text class="heading" x="18" y="31">Skill collections</text>
+    <text x="18" y="80" class="path">plugins/</text><text x="18" y="105">Microsoft .NET skills</text>
+    <text x="18" y="145" class="path">local-skills/</text><text x="18" y="170">Enterprise guidance</text>
+    <text x="18" y="210" class="path">external-skills/</text><text x="18" y="235">Opt-in collections</text>
+  </g>
+  <g transform="translate(644 106)">
+    <rect width="296" height="270" rx="7" fill="#fcebdc"/>
+    <rect width="296" height="46" rx="7" fill="#984516"/>
+    <text class="heading" x="18" y="31">Maintenance</text>
+    <text x="18" y="80" class="path">scripts/ + tests/</text><text x="18" y="105">Catalog, sync and checks</text>
+    <text x="18" y="145" class="path">tools/</text><text x="18" y="170">SDK provisioning</text>
+    <text x="18" y="210" class="path">azure-pipelines/</text><text x="18" y="235">Foundation docs sync</text>
+  </g>
+</svg>
