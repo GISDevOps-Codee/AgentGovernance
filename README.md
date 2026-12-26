@@ -1,229 +1,229 @@
 # AgentGovernance
 
-AgentGovernance helps teams choose which guidance an AI assistant uses for a task. You can plan a feature, review code, explore a repository, design a frontend or prepare a document **without a .NET project**. The assistant matches your request and project type to a registry of opt-in skills and asks before loading a match.
+**One governance layer and opt-in skill registry for AI coding assistants across every stack.**
 
-For **.NET projects**, an additional checklist runs first. It combines [dotnet/skills](https://github.com/dotnet/skills) with local enterprise guidance and a mandatory Shared.Foundation baseline.
+AgentGovernance helps teams control which guidance an AI assistant loads for a task—covering **UI/UX design and critique**, **token management**, **minimal code changes**, **code simplification and optimization**, **requirement stress-testing and missing-context questions**, **architecture exploration**, **dependency graphing**, **document generation**, and **enterprise .NET development**.
 
-This is an independent collection of instructions, plugins and maintenance tools, not a Microsoft product or a runtime policy engine. The assistant must load the policy and honor it. Installing a plugin makes skills discoverable; it does not activate them or grant consent.
+The assistant matches your request and project type to a curated registry of opt-in skills, asks for missing context when something is unclear, and waits for your approval before loading skills, running commands, or editing files.
 
-[Benefits](#benefits) | [Repository diagram](#repository-structure) | [System flow diagram](#system-architecture-and-flow) | [Quick start](#quick-start) | [Example tasks](#example-tasks) | [Host setup](#host-setup) | [Maintenance](#maintenance)
+- **Repository:** [SyedBilal1/AgentGovernance](https://github.com/SyedBilal1/AgentGovernance)
+- **Shared.Foundation (.NET Baseline):** [SyedBilal1/BuildingBlocks](https://github.com/SyedBilal1/BuildingBlocks) (`SharedFoundation v4.0.1`)
+
+> **Important:** This is an independent collection of instructions, plugins, and maintenance tools—not a Microsoft product or a runtime policy engine. The assistant must load the policy and honor it. Installing a plugin makes skills discoverable; it does **not** activate them or grant consent.
+
+---
+
+[Key features](#key-features) | [Benefits](#benefits) | [What's included](#whats-included) | [The 12 registered external repositories](#the-12-registered-external-repositories) | [Shared.Foundation (BuildingBlocks)](#sharedfoundation-buildingblocks) | [Quick start](#quick-start) | [How skill selection works](#how-skill-selection-works) | [Host setup](#host-setup) | [Maintenance](#maintenance) | [Troubleshooting](#troubleshooting) | [Licensing](#licensing)
+
+---
+
+## Key features
+
+Everything in one place for managing AI-assisted engineering across repositories and tech stacks:
+
+- **Cross-stack routing without .NET lock-in:** Use the same approval workflow for frontend, Python, Go, Java, Rust, TypeScript, architecture, and document tasks—no .NET SDK, Microsoft plugin, or `Shared.Foundation` dependency required.
+- **UI/UX design & visual polish:** Design new user flows and interfaces (`UI/UX Pro Max`) or critique and refine visual hierarchy in existing apps (`Impeccable`).
+- **Token management & concise output:** Apply terse, compressed technical wording when explicitly requested to save context tokens (`Caveman`).
+- **Less code & minimal diffs:** Guard against unnecessary edits and scope creep (`Andrej Karpathy Skills`) and simplify overengineered implementations (`Ponytail`).
+- **Code quality & optimization:** Review application code quality (`Addy Agent Skills`), eliminate unnecessary layers, and—for .NET—pair diagnostics with runtime/C# performance guidance.
+- **Clarifying questions & edge-case checks:** If requirements or project evidence are missing, the assistant prompts you before acting. For deeper review, `Matt Pocock Skills` actively questions assumptions and surfaces missing edge cases before implementation starts.
+- **Planning & architecture discovery:** Turn approved specs into implementation plans (`Superpowers`), explain module responsibilities (`Understand Anything`), and map code relationships as dependency/knowledge graphs (`Graphify`).
+- **Agent workflow & document tooling:** Review AI agent harnesses and approval flows (`ECC`), or generate Office/PDF deliverables (`Anthropic Skills`).
+- **Enterprise .NET governance & Shared.Foundation:** For `.NET` projects, an additional checklist combines pinned `dotnet/skills` (105 skills in 15 plugins), 9 local `.NET 11` / `C# 15` enterprise skills, and a mandatory `Shared.Foundation` baseline backed by [BuildingBlocks](https://github.com/SyedBilal1/BuildingBlocks).
+- **Explicit consent & auditability:** Every skill collection is opt-in (`never_auto_activate: true`). The assistant shows a checklist before work begins and ends with an **Applied Governance Skills** summary.
+
+---
 
 ## Benefits
 
 | For | Benefit | How it helps in practice |
 | --- | --- | --- |
-| Teams | One workflow across stacks | Use the same selection process for a frontend critique, a Python code review or an architecture walkthrough without imposing .NET conventions on those projects. |
-| Developers | Less repeated prompting | Define team conventions once in the target policy instead of explaining them in every chat. |
-| Developers | More relevant guidance | Match the request against project metadata. A request to run one test need not bring in migration guidance. |
-| Developers | Control before execution | Review recommendations, choose individual skills or cancel before the assistant runs commands or changes the target. |
-| Developers | Smaller context and offline access | Read approved guidance from the checkout without a live lookup. Selective registration can reduce the metadata a host loads. |
-| .NET architects | Consistent application boundaries | Shared.Foundation takes precedence when generic examples conflict with repository, transaction or error-handling rules. |
-| Reviewers | Easier handoffs | Compare the proposed checklist with the final skills summary to see which conventions informed the work. |
-| Teams | Repeatable onboarding | Reuse the same policy across editors and cloud sessions, check setup with a sample prompt and optionally pin a workstation SDK. |
-| Teams | Focused modernization | Select API, testing, security, performance or upgrade guidance independently so a framework migration need not become a broad refactor. |
-| Maintainers | Reproducible imports | Pin Microsoft skills to a commit, inspect hashes and transformations, and check for drift before publishing changes. |
-| Maintainers | Protection for local work | Keep local skills separate from imports. Conflict checks, backups and recovery help protect reviewed changes during Microsoft sync. |
-| Maintainers | Independent external updates | Review upstream changes and approve specific revisions separately from permission to use a skill. |
-| Maintainers | Reviewable documentation changes | The Azure pipeline proposes updated Shared.Foundation guides in a PR without automatically changing the approved architecture rules. |
+| **Teams** | One workflow across stacks | Use the same selection process for a UI critique, Python patch review, architecture walkthrough, or `.NET` API task without forcing `.NET` rules onto non-`.NET` repos. |
+| **Developers** | Less repeated prompting | Define conventions once in the target policy instead of repeating them in every chat. |
+| **Developers** | Better token efficiency | Load only matching skills (instead of huge global rule sets) and optionally use `Caveman` for compressed technical output. |
+| **Developers** | Cleaner, smaller changes | Catch scope creep (`Andrej Karpathy Skills`) and overengineering (`Ponytail`) before bloat lands in your PR. |
+| **Developers** | Missing-detail protection | If a target, stack, or requirement is unclear, the assistant stops and asks rather than guessing. Stress-test specs with `Matt Pocock Skills`. |
+| **Developers** | Control before execution | Review recommendations, choose individual skills, or reply `Cancel` before commands run or files change. |
+| **Developers** | Offline-ready guidance | Read approved, checked-in guidance locally without live lookups or extra runtimes. |
+| **.NET Architects** | Consistent boundaries | `Shared.Foundation` overrides generic examples whenever repository, transaction, raw SQL, or exception-handling rules conflict. |
+| **Reviewers** | Clear handoffs | Compare the proposed checklist with the final **Applied Governance Skills** summary to see which rules shaped the change. |
+| **Maintainers** | Reproducible syncs | Pin Microsoft skills to a commit SHA, inspect hashes and transforms, and check for drift before publishing. |
+| **Maintainers** | Safe local overlays | Keep local `.NET` skills separate from upstream imports and review external repo updates independently. |
+| **Maintainers** | PR-driven doc updates | Azure Pipelines proposes updated `Shared.Foundation` docs via PR without auto-merging architecture rule changes. |
+
+---
 
 ## What's included
 
-| Component | What it gives your team |
+| Component | Location | What it gives your team |
+| --- | --- | --- |
+| **External skill registry** | `governance/external-skills-manifest.json` & `external-skills/` | **12 separately maintained cross-stack collections** vendored in a normal clone. They are opt-in and never registered as global plugins. |
+| **Target session policy** | `AGENTS.md` | Presents a selectable checklist before work, prompts when context is missing, and reports what was applied afterward. |
+| **Microsoft .NET skills** | `plugins/` & `upstream-skills.lock.json` | **105 skills across 15 category plugins** pinned to a specific revision of `dotnet/skills`. Install only the categories a project needs. |
+| **Local enterprise plugin** | `local-skills/` | **9 local skills for .NET 11 and C# 15** kept isolated from upstream refreshes so custom rules stay protected. |
+| **Host configs & examples** | `.agents/`, `.claude-plugin/`, `.continue/`, `.cursor-plugin/`, `.github/`, `.junie/`, `examples/` | Ready-to-adapt instructions and discovery wiring for VS Code/Copilot, Claude Code, Codex CLI, Cursor, Continue, and JetBrains Rider/Junie. |
+| **Developer tools** | `tools/Setup-DotNetEnvironment.ps1` | Optional PowerShell provisioning for workstations and unattended VMs (SDK version pinning, scope, environment setup). |
+| **Maintenance & sync** | `scripts/`, `tests/`, `azure-pipelines/` | Node.js catalog CLI, offline integrity tests, upstream Microsoft and external updaters, and automated `Shared.Foundation` doc-sync pipeline. |
+
+> **Choose the right path:** For non-`.NET` work, use the external registry directly through `AGENTS.md`—no Microsoft plugin, `.NET` SDK, or `Shared.Foundation` dependency is required. For `.NET` work, skipping optional skills still leaves `Shared.Foundation` active.
+
+---
+
+## The 12 registered external repositories
+
+Each entry in `governance/external-skills-manifest.json` is configured with `never_auto_activate: true`. Matching depends on both your request and the project/deliverable context. Approval applies only to the specific matched entry—not the entire collection.
+
+| # | Collection | Source repo | Key focus | What it does | Example prompt / trigger | Entry path(s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Superpowers** (`superpowers`) | [obra/superpowers](https://github.com/obra/superpowers) | Implementation planning | Turns an agreed feature specification into structured implementation steps. | *"Write an implementation plan for this approved export feature."* | `skills/writing-plans/SKILL.md` |
+| 2 | **Matt Pocock Skills** (`mattpocock-skills`) | [mattpocock/skills](https://github.com/mattpocock/skills) | Clarifying questions & edge cases | Questions assumptions and prompts you about missing requirements and edge cases. | *"Stress-test this subscription plan for missing edge cases."* | `skills/productivity/grill-me/SKILL.md` |
+| 3 | **ECC** (`ecc`) | [affaan-m/ECC](https://github.com/affaan-m/ECC) | Agent workflow review | Reviews AI agent harness design, tool coordination, and approval flows. | *"Review how this agent workflow coordinates tools and approvals."* | `skills/agent-harness-construction/SKILL.md` |
+| 4 | **Andrej Karpathy Skills** (`andrej-karpathy-skills`) | [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) | Less code / minimal diffs | Checks whether an implementation changes more than necessary. | *"Check whether this Python patch changes more than necessary."* | `skills/karpathy-guidelines/SKILL.md` |
+| 5 | **Anthropic Skills** (`anthropic-skills`) | [anthropics/skills](https://github.com/anthropics/skills) | Document generation | Generates DOCX, PPTX, XLSX, or PDF deliverables in the requested format only. | *"Generate a PDF from these release notes."* | `skills/docx/SKILL.md`, `skills/pptx/SKILL.md`, `skills/xlsx/SKILL.md`, `skills/pdf/SKILL.md` |
+| 6 | **Ponytail** (`ponytail`) | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Code optimization & simplification | Spots overengineering and proposes a simpler implementation. | *"Simplify the redundant layers in this Java service."* | `skills/ponytail/SKILL.md` |
+| 7 | **UI/UX Pro Max** (`ui-ux-pro-max`) | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | UI/UX design | Designs frontend interfaces, layouts, and interaction patterns. | *"Redesign the signup flow for this web app."* | `.claude/skills/ui-ux-pro-max/SKILL.md` |
+| 8 | **Graphify** (`graphify`) | [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) (`v8`) | Dependency & knowledge graphs | Maps code relationships across modules as a graph. | *"Build a dependency graph of these Go packages."* | `skills/graphify/SKILL.md` |
+| 9 | **Caveman** (`caveman`) | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Token management | Uses compressed, terse technical wording when explicitly requested. | *"Use compressed technical wording for this status update."* | `skills/caveman/SKILL.md` |
+| 10 | **Addy Agent Skills** (`addy-agent-skills`) | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | Engineering quality | Reviews application code for maintainability and engineering quality. | *"Review the engineering quality of these API changes."* | `skills/code-review-and-quality/SKILL.md` |
+| 11 | **Understand Anything** (`understand-anything`) | [KnowifyLab/Understand-Anything](https://github.com/KnowifyLab/Understand-Anything) | Architecture walkthrough | Explains multi-module repository architecture and responsibilities. | *"Explain the architecture and responsibilities of these modules."* | `understand-anything-plugin/skills/understand-explain/SKILL.md` |
+| 12 | **Impeccable** (`impeccable`) | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | UI/UX critique & polish | Critiques and refines frontend visual design and hierarchy. | *"Critique the visual hierarchy of this checkout page."* | `.agents/skills/impeccable/SKILL.md` |
+
+---
+
+## Shared.Foundation (BuildingBlocks)
+
+For `.NET` projects, AgentGovernance enforces a mandatory **Shared Foundation Governance** (`shared-foundation-governance`) baseline powered by **[SyedBilal1/BuildingBlocks](https://github.com/SyedBilal1/BuildingBlocks)**.
+
+- **Repository:** [https://github.com/SyedBilal1/BuildingBlocks](https://github.com/SyedBilal1/BuildingBlocks)
+- **Package:** `SharedFoundation` **v4.0.1** targeting **`.NET 11` (`net11.0`)**
+- **NuGet Feed (GitHub Packages):** `https://nuget.pkg.github.com/SyedBilal1/index.json`
+
+### Core capabilities in `Shared.Foundation`
+
+| Area | Key abstractions & components |
 | --- | --- |
-| [Microsoft .NET skills](SKILL-INDEX.md) | 105 skills in 15 category plugins at the [pinned revision](upstream-skills.lock.json). Install only the categories your project needs, from ASP.NET Core and data access to diagnostics, testing and upgrades. |
-| [Local enterprise plugin](local-skills/README.md) | Nine skills for .NET 11 and C# 15. Keep architecture, API, security, performance and design guidance separate from imported files so upstream refreshes preserve it. |
-| [Target session policy](AGENTS.md) | A visible choice of skills before work and a record of what the assistant applied afterward. The same policy can travel with a project across clients. |
-| [External registry](governance/external-skills-manifest.json) | 12 separately maintained collections included in a normal clone. Only matching entries are offered, with their own approval. These are not global plugins. |
-| [Developer tools](tools/README.md) | Optional PowerShell setup for workstations and unattended VMs, including SDK version selection, installation scope and environment configuration. |
+| **Clean Architecture** | Layered structure: `Domain` → `Application` → `Infrastructure` → `Extensions`, plus cross-cutting `Common` (`Result`, `PagedResult<T>`, exceptions, middleware). |
+| **Repository & Unit of Work** | `IGenericRepository<T>`, `IUnitOfWork` (including `BulkInsert`), `IUnitOfWorkFactory` / `IUnitOfWorkScope`, `IUnitOfWorkTransaction`, and `NoOpUnitOfWork` for database-free services. |
+| **Parameterized Raw SQL** | `IRawSqlExecutor`, centralized `IQueryProvider`, `RawSqlExecutionResult`, full UoW transaction integration, and `NoOpRawSqlExecutor`. |
+| **EF Core Persistence** | `BaseDbContext` with automatic audit field tracking and soft-delete global query filters. Direct `DbContext` injection into Application or API layers is prohibited. |
+| **Distributed Caching (Redis)** | `ICacheService`, `ICacheKeyBuilder`, `RedisCacheService` with multi-project namespacing, connection pooling, and HA (Sentinel/Cluster) support. |
+| **Authentication & Authorization** | Optional ASP.NET Core Identity (`IIdentityService<TUser>`, `IdentityDbContextBase`), JWT (`IJwtTokenService`, `JwtOptions`), and Okta (`OktaOptions`, scope-based policies). |
+| **SignalR Real-Time** | `BaseNotificationHub`, `IPresenceTracker` / `PresenceTracker`, InMemory/Azure SignalR/Redis backplane scale-out, and WebSocket query-string token extraction. |
+| **CQRS & MediatR** | `ICommand`, `ICommand<T>`, `IQuery<T>`, handlers, `ISkipTransaction`, and pipeline behaviors (`LoggingBehavior`, `CachingBehavior`, `ValidationBehavior`, `TransactionBehavior`). |
+| **Message Bus (MassTransit)** | `IMessageBus`, `IIntegrationEvent`, `IntegrationEvent`, `MassTransitMessageBus`, supporting Azure Service Bus and InMemory testing. |
+| **Error Handling & CORS** | `GlobalExceptionMiddleware`, typed domain/application exceptions, and environment-aware `CorsSettings` compatible with SignalR. |
+| **Mapping & Excel** | `BaseAutoMapperProfile` (AutoMapper 17 on .NET 11) and licensed Aspose.Cells support (`IExcelService` / `AsposeExcelService`). |
+| **Script Execution** | Runtime-agnostic `IScriptExecutor`, `IScriptCatalog`, request/result DTOs, `NoOpScriptExecutor`, `InMemoryScriptCatalog`, and script exceptions. |
+| **Spatial / GIS** | NetTopologySuite + ProjNET WGS 84 (`SRID 4326`) value objects (`GeoPoint`, `GeoPolygon`, `BoundingBox`), `ISpatialService`, WKT/GeoJSON serialization, EF Core converters, and `AddBuildingBlocksSpatial`. |
 
-**Choose the right path.** For non-.NET work, use the [external registry](governance/external-skills-manifest.json) directly through the target policy. No Microsoft plugin, .NET SDK or Shared.Foundation dependency is required. For .NET work, skipping optional skills still leaves Shared.Foundation active. The policy does not install packages or migrate your project.
+### Additional `.NET` example tasks
 
-## Repository structure
+| In a project with... | Try asking... | Why it helps |
+| --- | --- | --- |
+| **ASP.NET Core API** | *"Add a paged orders endpoint with validation and document its error responses."* | Combines HTTP/OpenAPI guidance with `Shared.Foundation` data-access and exception boundaries. |
+| **EF Core + Shared.Foundation** | *"Review the order summary query for unnecessary round trips."* | Evaluates projections and query shape while keeping `DbContext` out of Application and API. |
+| **High-allocation service** | *"Measure allocations in the import worker before changing it."* | Selects diagnostics first, then performance guidance only for measured bottlenecks. |
+| **Test suite** | *"Move this suite to Microsoft.Testing.Platform and verify CI filters."* | Separates platform migration from running individual tests. |
+| **Older target framework** | *"Plan the .NET 11 upgrade and identify which C# changes can wait."* | Splits SDK/package compatibility from optional syntax refactors. |
 
-[![Repository structure: policy and setup, skill collections, and maintenance tools](docs/repository-structure.svg)](docs/repository-structure.svg)
-
-<details>
-<summary>View editable Mermaid diagram</summary>
-
-```mermaid
-flowchart LR
-  Root[AgentGovernance] --> Policy[Policy and integrations]
-  Root --> Skills[Skill collections]
-  Root --> Ops[Maintenance]
-  Policy --> Rules["AGENTS.md and host instructions"]
-  Policy --> Registry["governance/ · external routing"]
-  Policy --> Setup["docs/ and examples/ · host setup"]
-  Skills --> Imported["plugins/ · Microsoft .NET"]
-  Skills --> Local["local-skills/ · enterprise rules"]
-  Skills --> External["external-skills/ · opt-in only"]
-  Ops --> Scripts["scripts/ · catalog and sync"]
-  Ops --> Tools["tools/ · SDK setup"]
-  Ops --> Pipeline["azure-pipelines/ · foundation docs"]
-  Ops --> Tests["tests/ · offline checks"]
-```
-
-</details>
+---
 
 ## Quick start
 
-You can read the checked-in skills offline without Node.js or a .NET SDK. For a first local session, use a trusted checkout and a disposable target project. These steps are for the person setting up the workspace.
+You can read checked-in skills offline without Node.js or a `.NET` SDK. For a first local session, use a trusted checkout and a disposable target project.
 
-1. Place the two checkouts side by side as shown below. The [workspace](dotnet-workspace.code-workspace) expects `../TargetApplication` relative to this repository. Adjust that path and the governance root in your instructions if your folders have different names.
+1. **Place both checkouts side by side** (adjust paths in your instructions if your folder names differ):
 
    ```text
    development/
-     agent-governance/    this checkout
-     TargetApplication/          the project to work on
+     AgentGovernance/      # this checkout
+     TargetApplication/    # the project you are working on
    ```
 
-2. Follow the [target bootstrap](examples/bootstrap.md). Merge the text of [AGENTS.md](AGENTS.md) into the instruction file your assistant loads **in the target**. Preserve existing rules, resolve conflicts and declare `../dotnet-agent-governance` as the governance root relative to the target. Record the reviewed governance commit for future upgrades.
-3. For cross-stack tasks, make the external policy and registry readable. Do not link or register the external collections globally. For .NET skills, choose direct reads after selection, individual links or selected plugins. The bootstrap includes Bash symlink and PowerShell junction examples.
-4. Start a fresh chat in the target. In VS Code, run `code dotnet-workspace.code-workspace` from this checkout and explicitly select **Target application**. Confirm the target instructions loaded, then try a prompt that describes your project and task:
+2. **Bootstrap the target repository:** Merge `AGENTS.md` into the instruction file your AI assistant loads in the target repo. Preserve existing rules, resolve conflicts, declare `../AgentGovernance` as the governance root relative to the target, and record the reviewed commit SHA for future upgrades.
 
-> **Frontend:** This is an existing React checkout page. Critique its visual hierarchy.
+3. **Configure discovery:**
+   - **Cross-stack tasks:** Keep the external policy and registry readable from the target. Do **not** register `external-skills/` globally.
+   - **.NET tasks:** Use direct reads after selection, individual links (Bash symlinks / PowerShell junctions), or selected category plugins.
 
-> **.NET:** Run only the OrderServiceTests in the .NET test project and explain any failures.
+4. **Verify in a fresh chat:** Open the target project (in VS Code, you can run `code dotnet-workspace.code-workspace` and select the target) and test with a prompt such as:
 
-**Expected first response:** a skills checklist, or a question if the target or project evidence is unclear. The assistant should wait before running tests, reading implementation files or editing anything. Reply `Cancel` to finish this check without execution. If work starts immediately, check the target instructions before using the setup on a real task.
+   - **UI/UX:** `This is an existing React checkout page. Critique its visual hierarchy.`
+   - **Less code:** `Check whether this Python patch changes more than necessary.`
+   - **Requirements:** `Stress-test this subscription plan for missing edge cases.`
+   - **.NET:** `Run only OrderServiceTests in the .NET test project and explain any failures.`
 
-## Example tasks
+   **Expected first response:** A skills checklist—or a clarifying question if the target, stack, or project evidence is unclear. The assistant should wait before running commands, reading implementation files, or editing code. Reply `Cancel` to verify without executing anything.
 
-### Across stacks
+---
 
-These examples cover all 12 registered collections. Each match depends on both the task and the project or deliverable. Approval covers the specific registered entry, not an entire collection.
+## How skill selection works
 
-| Task and context | Example request | Possible match |
-| --- | --- | --- |
-| Feature specification | “Write an implementation plan for this approved export feature.” | Superpowers |
-| Proposed requirements | “Stress-test this subscription plan for missing edge cases.” | Matt Pocock Skills |
-| Agent configuration | “Review how this agent workflow coordinates tools and approvals.” | ECC |
-| Proposed patch | “Check whether this Python patch changes more than necessary.” | Andrej Karpathy Skills |
-| Document deliverable | “Generate a PDF from these release notes.” | Anthropic Skills |
-| Overcomplicated implementation | “Simplify the redundant layers in this Java service.” | Ponytail |
-| Frontend design | “Redesign the signup flow for this web app.” | UI/UX Pro Max |
-| Related source modules | “Build a dependency graph of these Go packages.” | Graphify |
-| Technical communication | “Use compressed technical wording for this status update.” | Caveman |
-| Application changes | “Review the engineering quality of these API changes.” | Addy Agent Skills |
-| Multi-module repository | “Explain the architecture and responsibilities of these modules.” | Understand Anything |
-| Existing frontend | “Critique the visual hierarchy of this checkout page.” | Impeccable |
+### Cross-stack flow (all repositories)
 
-### .NET projects
+1. The assistant checks supplied or permitted project evidence. If the stack or goal is ambiguous, it **asks you** for the missing context before proposing skills.
+2. Matching entries from `governance/external-skills-manifest.json` are shown in a checklist. If nothing matches, no external skill is offered or loaded.
+3. Only the exact approved entries at their recorded revisions may be loaded. Approval does **not** authorize commands, updates, or sibling skills.
 
-| In a project with... | Try asking... | Why the guidance matters |
-| --- | --- | --- |
-| An ASP.NET Core API | “Add a paged orders endpoint with validation and document its error responses.” | Combine HTTP and OpenAPI conventions with the application's data-access and exception boundaries. |
-| EF Core and Shared.Foundation | “Review the order summary query for unnecessary round trips.” | Assess query shape and projections while keeping direct `DbContext` access out of Application and API. |
-| A service with high allocations | “Help me measure allocations in the import worker before changing it.” | Choose diagnostics first, then use runtime and C# performance guidance for measured bottlenecks. |
-| A test project | “Move this suite to Microsoft.Testing.Platform and verify the CI filters.” | Distinguish a platform migration from simply choosing the right command to run tests. |
-| An older target framework | “Plan the .NET 11 upgrade and identify which C# changes can wait.” | Separate SDK, package and compatibility work from optional syntax refactoring. |
+### .NET checklist flow (runs first for `.NET` projects)
 
-The [routing index](SKILL-INDEX.md) also covers AI integration, Blazor, MAUI, WinForms, MSBuild, NuGet and template authoring. Use it to find skill directories and invocation restrictions. The distribution does not provision upstream agents, MCP servers, language servers or host workflows.
+1. **Identify the target:** Uses bounded, direct reads of permitted metadata (`.sln`, `.props`, `.csproj`, SDK pins). Cannot run a shell, evaluate MSBuild, fetch content, or load full skill bodies before approval.
+2. **Propose skills:** Presents human-readable titles with recommended options checked and supporting options unchecked. Item #1 is always locked:
 
-## System architecture and flow
+   ```text
+   AgentGovernance — Available Skills Checklist
+   1. [x] Shared Foundation Governance (Mandatory — Required)
+   ```
 
-Only .NET work goes through the local checklist. Both paths check the external registry. Without a match, no external skill is offered or loaded.
+3. **Wait for your reply:**
 
-[![Non-.NET tasks go straight to external matching. .NET tasks require local selection first.](docs/system-flow.svg)](docs/system-flow.svg)
+   | Reply | Effect |
+   | --- | --- |
+   | `Yes` or `Recommended` | Load mandatory baseline (for `.NET`) and checked recommendations. |
+   | Numbers, titles, or slugs (e.g., `2, 4`) | Load baseline (for `.NET`) plus only the specified optional choices. |
+   | `All` or `None` | Include every listed skill, or proceed with only the baseline (`.NET`) / no optional skills. |
+   | `Update`, `Update and proceed`, `Update: 2, 3`, `Update All` | Refresh Microsoft skills first, then continue with the selection. Does **not** update external collections. |
+   | `Cancel` or `Stop` | End without running commands or making edits. |
 
-<details>
-<summary>View editable Mermaid diagram</summary>
+4. **Report applied skills:** After execution, the assistant ends with **Applied Governance Skills**, listing the titles and slugs used. A new session, different target, or material scope change requires fresh approval.
 
-```mermaid
-flowchart TD
-  Request[User request in the target host] --> Match[Match task and project metadata]
-  Policy[Target policy] --> Match
-  Match --> Stack{.NET task?}
-  Stack -->|Yes| Local{Approve .NET checklist?}
-  Catalog[.NET skill catalog] --> Local
-  Stack -->|No| Route{External match?}
-  Local -->|Cancel| Halt[Stop without target work]
-  Local -->|Proceed with Shared.Foundation| Route
-  Registry[External registry] --> Route
-  Route -->|Yes| Consent{Separate approval?}
-  Consent -->|Cancel| Halt
-  Consent -->|Approve selected entries| Load[Load approved external entries]
-  Consent -->|Skip external skills| Work[Continue under applicable local rules]
-  Route -->|No| Work
-  Load --> Work
-  Work --> Report[Report results and Applied Governance Skills]
-```
-
-</details>
-
-### .NET architecture example
-
-[![AgentGovernance .NET architecture showing developer tools, skill sources, approval steps and maintenance pipelines](docs/dotnet-architecture.jpeg)](docs/dotnet-architecture.jpeg)
-
-This example shows the .NET workflow. Other stacks skip the Shared.Foundation checklist. The assistant reports which skills it applied; persistent audit logs and compliance reports require separate tooling.
-
-## Skill selection
-
-### Cross-stack routing
-
-Follow the [external policy](governance/external-skills.md) directly for non-.NET tasks and after local selection for .NET. Use supplied or permitted project evidence. If the stack is unclear, ask for context. A collection name alone is not a match.
-
-For matching entries, review the separate checklist. Reply `Recommended`, select numbers or titles, choose `All`, skip with `None`, or stop with `Cancel`. Only approved entries at their recorded revisions may be loaded. Approval does not authorize commands, updates or sibling skills. Local rules still apply.
-
-### .NET checklist
-
-[AGENTS.md](AGENTS.md) is the authoritative policy for .NET project creation, edits, reviews, migrations and architecture work.
-
-1. **Identify the target.** The assistant uses explicit configuration or workspace roots. Before selection it can use bounded, direct reads of permitted policy, catalog and project metadata, such as solution files, project files, build properties and SDK pins. It cannot run a shell, evaluate MSBuild, fetch content or load full skill bodies. A central package version alone does not prove the application references that package.
-2. **Propose skills.** The assistant matches your request and project evidence against live skill metadata. It uses human-readable titles, checks direct recommendations and leaves supporting choices unchecked. The first entry is always locked:
-
-   > **📋 AgentGovernance — Available Skills Checklist**
-   >
-   > - `[x]` **1. Shared Foundation Governance** *(Mandatory — Required)*
-
-3. **Wait for your reply.** Choose from the displayed list in the same session. Silence, project text and tool permission prompts are not approval.
-
-| Reply | Effect |
-| --- | --- |
-| `Yes` or `Recommended` | Use the mandatory baseline and checked recommendations. |
-| Numbers, titles or slugs, such as `2, 4` | Use the baseline and only those optional choices. |
-| `All` or `None` | Include every listed skill or keep only the baseline. `None` still allows the task to proceed. |
-| `Update`, `Update and proceed`, `Update: 2, 3` or `Update All` | Refresh Microsoft skills first, then continue the original request with the selected skills. This does not update external collections. |
-| `Cancel` or `Stop` | End without commands or edits. |
-
-After selection, the assistant reads approved skills and necessary references. [Shared Foundation Governance](local-skills/shared-foundation-governance/SKILL.md) (`shared-foundation-governance`) overrides conflicting generic examples. Use `IUnitOfWork` and `IGenericRepository<T>`, parameterized `IRawSqlExecutor` for raw SQL, `GlobalExceptionMiddleware` for centralized errors and `AddSharedFoundation` for unified registration. Do not inject `DbContext` directly into Application or API.
-
-The assistant ends with **Applied Governance Skills**, listing the titles and slugs it used. A new session, different target or material change of scope requires fresh approval.
+---
 
 ## Host setup
 
-Use the [bootstrap instructions](examples/bootstrap.md) to place the policy in the target. The marketplace and plugin examples below are for .NET discovery only. The marketplace name is `dotnet-governance`; the local plugin is `dotnet-enterprise-governance`.
-
-| Host | Where to put the policy and how to verify discovery |
+| Host | Where to place the policy and verify discovery |
 | --- | --- |
-| VS Code with GitHub Copilot | Merge into the target's `.github/copilot-instructions.md`. Use `.github/skills` links or selected marketplace plugins. Inspect the active chat's instructions and Skills diagnostics. |
-| Claude Code | Merge into the target's `CLAUDE.md` or append the policy at launch as below. Inspect `/memory` and `/skills`. |
-| Codex CLI | Merge into the target's `AGENTS.md`. Use `.agents/skills` links or the local marketplace commands below. Inspect `/plugins` and `/skills`. |
-| Cursor | Merge the policy and [Cursor rules](.cursorrules) into the target rules. Verify selected plugins in a client that supports Cursor marketplaces. |
-| Continue or JetBrains Rider / Junie | Adapt the [Continue rules](.continue/rules/dotnet-governance.md) or [Junie guidelines](.junie/guidelines.md). Provide a readable governance root; native marketplace support is not assumed. |
-| GitHub Copilot Cloud Agent | Commit the cloud policy and [setup workflow](examples/copilot-setup-steps.yml) as `.github/workflows/copilot-setup-steps.yml` on the target default branch. Set `GOVERNANCE_REPOSITORY` and `GOVERNANCE_COMMIT` to the governance repository and its published commit, not the Microsoft import pin. Verify setup logs and the `.governance` checkout. |
+| **VS Code (GitHub Copilot)** | Merge into the target's `.github/copilot-instructions.md`. Use `.github/skills` links or selected plugins. Check active chat instructions and Skills diagnostics. |
+| **Claude Code** | Merge into the target's `CLAUDE.md` or append at launch (example below). Inspect `/memory` and `/skills`. |
+| **Codex CLI** | Merge into the target's `AGENTS.md`. Use `.agents/skills` links or marketplace commands below. Inspect `/plugins` and `/skills`. |
+| **Cursor** | Merge into the target's Cursor rules (`.cursorrules` / plugin config). Verify selected plugins in a supported client. |
+| **Continue / JetBrains Rider (Junie)** | Adapt `.continue/rules` or `.junie` guidelines with a readable governance root; native marketplace support is not assumed. |
+| **GitHub Copilot Cloud Agent** | Commit `.github/workflows/copilot-setup-steps.yml` on the target default branch. Set `GOVERNANCE_REPOSITORY` and `GOVERNANCE_COMMIT` to the governance repo and its published commit (not the Microsoft import pin). |
 
-Example Claude Code launch from the target, using the sibling layout:
+**Claude Code example (sibling checkout layout):**
 
 ```bash
-claude --add-dir ../dotnet-agent-governance \
-  --append-system-prompt-file ../dotnet-agent-governance/AGENTS.md \
-  --plugin-dir ../dotnet-agent-governance/local-skills \
-  --plugin-dir ../dotnet-agent-governance/plugins/dotnet-advanced
+claude --add-dir ../AgentGovernance \
+  --append-system-prompt-file ../AgentGovernance/AGENTS.md \
+  --plugin-dir ../AgentGovernance/local-skills \
+  --plugin-dir ../AgentGovernance/plugins/dotnet-advanced
 ```
 
-Alternatively, for Codex CLI, register the marketplace from the target:
+**Codex CLI example (`.NET` marketplace registration):**
 
 ```bash
-codex plugin marketplace add ../dotnet-agent-governance
+codex plugin marketplace add ../AgentGovernance
 codex plugin add dotnet-enterprise-governance@dotnet-governance
 codex plugin add dotnet-advanced@dotnet-governance
 ```
 
-**Host limits:** If the catalog is unavailable or the host cannot wait for a reply in the same session, stop without target work. An unattended cloud task may produce only a proposal. Use host permissions and sandboxing for hard restrictions. See [compatibility and acceptance checks](docs/compatibility.md) for client limitations and historical validation results.
+> **Host limits:** If the catalog is unavailable or a host cannot pause for a reply in the same session, stop without modifying the target. Use host permissions and sandboxing for hard enforcement.
+
+---
 
 ## Maintenance
 
-Run these commands from the governance checkout as a maintainer, not as agent startup steps. Use Node.js 22.14+ (the package declares a minimum of 20), npm and Git 2.34+ for development. Remote refreshes require Git network access; importing skills does not require a .NET SDK.
+Run maintainer commands from the `AgentGovernance` checkout (not as assistant startup steps). Recommended tooling: **Node.js 22.14+** (package minimum: 20), **npm**, and **Git 2.34+**.
 
 ```bash
 npm ci --ignore-scripts
@@ -231,61 +231,64 @@ npm run catalog -- --prompt "Refactor an ASP.NET Core controller to C# 15"
 npm test
 ```
 
-The [catalog CLI](scripts/catalog.mjs) previews .NET skill ranking, not external routing. Omit `--prompt` to list local skills or add `--json` for structured output. It does not inspect your application or approve work. Offline tests cover collection integrity, policy text, update conflicts, rollback and documentation sync. They do not prove a host will follow instructions.
+The catalog CLI previews `.NET` skill ranking (not external routing). Omit `--prompt` to list local skills or add `--json` for structured output.
 
-For optional SDK provisioning, review the [setup parameters and side effects](tools/README.md) before running [Setup-DotNetEnvironment.ps1](tools/Setup-DotNetEnvironment.ps1). Use `-SdkVersion` to pin a version, `-Scope User` for a user installation or `-NonInteractive` for unattended setup. The script can change environment variables and shell startup configuration.
+### Optional SDK provisioning
 
-### Microsoft skills
+Review parameters before running `tools/Setup-DotNetEnvironment.ps1` (it can modify environment variables and shell startup files):
+- `-SdkVersion` to pin a specific SDK version
+- `-Scope User` for user-scoped installation
+- `-NonInteractive` for unattended setup
 
-Preview the latest revision, record the resolved SHA, then substitute that SHA for `<SHA>` below. Pinning avoids comparing against a moving branch.
+### Syncing Microsoft `.NET` skills
+
+Preview the latest revision, record the resolved SHA, and substitute it for `<SHA>`:
 
 | Operation | Bash | PowerShell |
 | --- | --- | --- |
 | Preview | `bash scripts/sync-upstream-skills.sh --dry-run` | `./scripts/sync-upstream-skills.ps1 -DryRun` |
 | Apply revision | `bash scripts/sync-upstream-skills.sh --ref <SHA>` | `./scripts/sync-upstream-skills.ps1 -UpstreamRef <SHA>` |
 | Check drift | `bash scripts/sync-upstream-skills.sh --ref <SHA> --check` | `./scripts/sync-upstream-skills.ps1 -UpstreamRef <SHA> -Check` |
-| Recover interrupted publication | `bash scripts/sync-upstream-skills.sh --recover` | `./scripts/sync-upstream-skills.ps1 -Recover` |
+| Recover sync | `bash scripts/sync-upstream-skills.sh --recover` | `./scripts/sync-upstream-skills.ps1 -Recover` |
 
-Both wrappers call the [same importer](scripts/sync.mjs). Exit codes: `0` success (including previews with changes), `2` drift in check mode, `1` error or conflict. Check and preview use temporary storage without publishing files.
+Exit codes: `0` success (including previews with changes), `2` drift detected in check mode, `1` error or conflict. Keep custom rules inside `local-skills/`; never edit generated files in `plugins/`.
 
-The [collection builder](scripts/collection.mjs) imports only allowlisted categories, validates metadata and links, adds display titles and generates plugin descriptors, marketplace catalogs and the routing index. The lock records the source revision, transformations, hashes and file modes. Keep custom skills in `local-skills/`; do not edit generated plugin files. Run tests and pinned checks, then review the lock, index, registrations, notices and changed skills together.
+### Updating the 12 external collections
 
-### External collections
-
-Start with a read-only check. Review the proposed repositories, commit summaries and diff before separately approving any merge.
+Always start with a read-only check and review diffs before approving:
 
 ```bash
 ./scripts/update-skills.sh --check
+./scripts/update-skills.sh --skill caveman   # update one collection
+./scripts/update-skills.sh --all             # update all approved changes
 ```
 
-After approval, run `./scripts/update-skills.sh --skill caveman` for that collection or `./scripts/update-skills.sh --all` for all approved changes. Enter the exact scoped confirmation the updater displays. If revisions change, review again. PowerShell accepts the same options via `pwsh -File scripts/update-skills.ps1`. `--repo` aliases `--skill`; `--dry-run` aliases `--check`.
+PowerShell equivalent: `pwsh -File scripts/update-skills.ps1` (`--repo` aliases `--skill`; `--dry-run` aliases `--check`). The updater does not auto-stage or commit changes.
 
-Review and stage the changed directories and registry together. The updater does not stage or commit them. If a later update fails, earlier successful updates remain recorded. Inspect local changes and recheck before retrying.
+### Syncing `Shared.Foundation` documentation
 
-### Shared.Foundation documentation
-
-This workflow refreshes the usage guide, project overview and version stamp in the local skill's references. It does not upgrade the package or change the independently reviewed `foundation_version`. Preview from a sibling BuildingBlocks checkout using either command:
+Refresh the usage guide, project overview, and version stamp from a sibling [BuildingBlocks](https://github.com/SyedBilal1/BuildingBlocks) checkout (this does **not** upgrade the NuGet package or overwrite the independently reviewed `foundation_version`):
 
 ```bash
-npm run sync:foundation-docs -- --source-root ../TAPS.BuildingBlocks --check
-pwsh -File scripts/sync-shared-foundation-docs.ps1 -SourceRoot ../TAPS.BuildingBlocks -Check
+npm run sync:foundation-docs -- --source-root ../BuildingBlocks --check
+pwsh -File scripts/sync-shared-foundation-docs.ps1 -SourceRoot ../BuildingBlocks -Check
 ```
 
-Remove the check flag to copy changes locally. Neither command pushes. Use `--release-tag vX.Y.Z` or `-ReleaseTag vX.Y.Z` to verify the tag against the source version. A source snapshot is not proof of NuGet publication.
+Remove `--check` / `-Check` to copy changes locally. Use `--release-tag vX.Y.Z` / `-ReleaseTag vX.Y.Z` to verify the tag matches the source version. Automated PR proposals are configured via `azure-pipelines/sync-shared-foundation-docs.yml` (check local tooling with `./tools/Setup-DotNetEnvironment.ps1 -CheckFoundationDocsTools`).
 
-For automation, register the [Azure Pipelines YAML](azure-pipelines/sync-shared-foundation-docs.yml) from AgentGovernance after merging it and its scripts into `dev`. Set the default branch to `refs/heads/dev` and authorize `TAPS/TAPS.BuildingBlocks` in the same Azure DevOps organization. The pipeline watches the two guides and package project on `dev`, plus `v*` tags. Changes open or update a review PR from `docs/sync-shared-foundation-v<version>`; identical snapshots need no branch. The [publisher](scripts/publish-shared-foundation-docs.sh) does not merge the PR.
-
-Give the project Build Service read access to the source and read, contribute, branch creation and PR contribution rights in governance. Use the job OAuth token, not a personal token. Keep reviewer policies in place. The agent needs PowerShell 7, Bash, Git and Azure CLI with the Azure DevOps extension. Check local tooling without provisioning the SDK with `./tools/Setup-DotNetEnvironment.ps1 -CheckFoundationDocsTools`.
+---
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| No checklist | Verify the active target, its instruction file and the governance root. Restart in a fresh session. A plugin or second workspace folder alone is insufficient. |
-| Duplicate or missing skills | Use one registration method, refresh cached plugins and disable the retired `governed-dotnet` aggregate. Repoint old links to `plugins/<category>/skills/<name>` using the index. |
-| Microsoft sync reports a conflict | Preserve local work. Compare managed files with the lock and move customizations into a separate overlay before restoring a reviewed version. |
-| Interrupted Microsoft sync | Inspect `.sync-transaction/` and use recovery before retrying. Do not delete the journal or backups. Avoid concurrent updates to a shared checkout from different machines. |
+| **No checklist appears** | Confirm the active target, its instruction file, and the governance root path (`../AgentGovernance`). Restart in a fresh session. |
+| **Duplicate or missing skills** | Use a single registration method, refresh cached plugins, and ensure any retired aggregate plugin is disabled. Repoint old links to `plugins/<category>/skills/<name>` via `SKILL-INDEX.md`. |
+| **Microsoft sync conflict** | Preserve local edits. Compare managed files against `upstream-skills.lock.json` and move customizations to `local-skills/` before restoring a reviewed version. |
+| **Interrupted Microsoft sync** | Inspect `.sync-transaction/` and run recovery before retrying. Do not delete the journal or backups. Avoid concurrent updates from multiple machines. |
+
+---
 
 ## Licensing
 
-See the [local MIT license](LICENSE) and [upstream .NET license](licenses/upstream/LICENSE). External collections retain their own licenses and notices; review the relevant collection before redistributing it. This distribution is not endorsed by upstream.
+See the local `LICENSE` (**MIT**) and upstream `.NET` notices in `licenses/upstream/`. Each of the 12 external collections retains its own license and notices—review the relevant collection before redistributing it. This distribution is not endorsed by Microsoft or upstream maintainers.
