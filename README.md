@@ -72,7 +72,7 @@ You can read the checked-in skills offline without Node.js or a .NET SDK. For a 
 
    ```text
    development/
-     dotnet-agent-governance/    this checkout
+     agent-governance/    this checkout
      TargetApplication/          the project to work on
    ```
 
