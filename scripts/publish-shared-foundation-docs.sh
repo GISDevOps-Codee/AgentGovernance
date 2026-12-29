@@ -41,7 +41,7 @@ context=(--organization "${SYSTEM_COLLECTIONURI:?}" --project "${SYSTEM_TEAMPROJ
 find_pr() {
   az repos pr list "${context[@]}" --source-branch "$branch" --target-branch "$target" --status active --query '[0].pullRequestId' -o tsv
 }
-description="Source: TAPS.BuildingBlocks@$revision. Documentation: $DOCS_VERSION. Reviewed skill rules: ${REVIEWED_VERSION:?}. Review any difference before merging."
+description="Source: Shared.Foundation@$revision. Documentation: $DOCS_VERSION. Reviewed skill rules: ${REVIEWED_VERSION:?}. Review any difference before merging."
 existing=$(find_pr)
 if [[ -n $existing ]]; then
   az repos pr update --organization "$SYSTEM_COLLECTIONURI" --id "$existing" --description "$description" "$changed_files" --query pullRequestId -o tsv

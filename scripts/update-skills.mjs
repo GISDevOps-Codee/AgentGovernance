@@ -75,6 +75,14 @@ function review(skill, tip, publish) {
     const log = git(temp, 'log', '--oneline', '--no-color', '-10', `${old}..${tip}`);
     console.log(`${skill.title}: ${old}..${tip} (latest 10)\n${log.replace(/[\x00-\x09\x0b-\x1f\x7f]/g, '')}`);
     console.log(git(temp, 'diff', '--shortstat', old, tip));
+    // Escape terminal controls for display only. Never rewrite the Git patch.
+    const display = text => text.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,
+      ch => '\\u' + ch.charCodeAt(0).toString(16).padStart(4,'0'));
+    const bytes = fs.readFileSync(patch);
+    console.log('Patch SHA-256:', createHash('sha256').update(bytes).digest('hex'));
+    console.log('File totals (binary files use - counts):');
+    console.log(display(git(temp,'diff','--no-ext-diff','--no-textconv','--no-renames','--numstat',old,tip)));
+    console.log(display(bytes.toString('utf8')));
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
