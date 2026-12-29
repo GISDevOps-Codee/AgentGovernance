@@ -178,7 +178,7 @@ test('static consent contract, interactive skill checklist gate, cloud bootstrap
     '📋 AgentGovernance — Available Skills Checklist',
     'Based on your request, I scanned the **`AgentGovernance`** repository and found the following skills:',
     'Reply **`Yes`** or **`Recommended`** to apply the mandatory (`[x]` Required) and pre-selected (`[x]` Recommended) skills.',
-    'Reply **`Update`** or **`Update and proceed`** (or **`Update: 2, 3`**) to preview Microsoft skill changes only. Applying a revision and resuming work require separate approvals.',
+    'Reply **`Update`** or **`Update and proceed`** (or **`Update: 2, 3`**) to update Microsoft skills and continue in Standard mode. Enterprise previews only and requires separate approvals.',
     'Reply with **specific numbers, titles or slugs** (e.g., `2, 4`) to customize optional skills (mandatory skills remain locked and enforced).',
     'Reply **`All`** to apply every listed skill, **`None`** to skip optional skills only (mandatory `shared-foundation-governance` remains enforced), or **`Cancel`** to abort.',
     'Applied Governance Skills'
@@ -235,13 +235,23 @@ test('static consent contract, interactive skill checklist gate, cloud bootstrap
   assert.deepEqual(recSel.preservedContext,originalPrompt);
   assert.deepEqual(recSel.selected.map(s=>s.name),ranked.filter(s=>s.mandatory || s.recommended).map(s=>s.name));
   for (const reply of ['Update', 'Update All', 'Update and proceed', 'Update: 2, 3']) {
-    const preview = resolveSelection(ranked,reply,originalPrompt);
+    const preview = resolveSelection(ranked,reply,originalPrompt,'enterprise');
     assert.equal(preview.mode,'preview');
     assert.equal(preview.previewUpstream,true);
     assert.equal(preview.updateUpstreamFirst,false);
     assert.deepEqual(preview.selected,[]);
     assert.deepEqual(preview.preservedContext,originalPrompt);
   }
+  const updateProceedSel=resolveSelection(ranked,'Update and proceed',originalPrompt,'standard');
+  assert.equal(updateProceedSel.updateUpstreamFirst,true);
+  assert.equal(updateProceedSel.mode,'recommended');
+  assert.deepEqual(updateProceedSel.preservedContext,originalPrompt);
+  assert.deepEqual(updateProceedSel.selected.map(s=>s.name),ranked.filter(s=>s.mandatory || s.recommended).map(s=>s.name));
+  const updateCustomSel=resolveSelection(ranked,`Update: ${ranked.at(-1).name}`,originalPrompt,'standard');
+  assert.equal(updateCustomSel.updateUpstreamFirst,true);
+  assert.equal(updateCustomSel.mode,'custom');
+  assert.deepEqual(updateCustomSel.preservedContext,originalPrompt);
+  assert.deepEqual(updateCustomSel.selected.map(s=>s.index),[1,ranked.at(-1).index]);
   const customSel=resolveSelection(ranked,`${ranked.at(-1).name}`);
   assert.deepEqual(customSel.selected.map(s=>s.index),[1,ranked.at(-1).index]);
   const titleSel=resolveSelection(ranked,`**${ranked.at(-1).title.toUpperCase()}**`);

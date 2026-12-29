@@ -30,9 +30,9 @@ test('export includes only the exact approved entry and refuses stale approvals'
   assert.deepEqual(files.map(f=>f.name),['SKILL.md']);
 });
 
-test('Microsoft sync cannot apply a floating reference', () => {
+test('Enterprise sync cannot apply a floating reference', () => {
   for (const args of [[],['--ref','main']]) {
-    const result = spawnSync(process.execPath,['scripts/sync.mjs',...args],{encoding:'utf8'});
+    const result = spawnSync(process.execPath,['scripts/sync.mjs',...args],{encoding:'utf8',env:{...process.env,AGENT_GOVERNANCE_MODE:'enterprise'}});
     assert.notEqual(result.status,0);
     assert.match(result.stderr,/reviewed commit SHA/);
   }
