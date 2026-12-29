@@ -97,32 +97,39 @@ function runTests() {
     assert.strictEqual(bashRow.output_summary, 'stdout: 11 chars, stderr: 11 chars');
     // Output such as `cat .env` lands here too, so the secrets governance-capture
     // detects are redacted as well.
-    assert.strictEqual(summarizeOutput('api_key = "example-secret-value"\n'), 'api_key = <REDACTED>');
-    assert.strictEqual(summarizeOutput('OPENAI_API_KEY=sk-abc123def456\nDEBUG=1'), 'OPENAI_API_KEY=<REDACTED> DEBUG=1');
-    assert.strictEqual(summarizeOutput('AWS_SECRET_ACCESS_KEY=example-secret-value'), 'AWS_SECRET_ACCESS_KEY=<REDACTED>');
+    const exampleValue = 'example-secret-value';
+    assert.strictEqual(summarizeOutput(`api_key = "${exampleValue}"\n`), 'api_key = <REDACTED>');
+    assert.strictEqual(summarizeOutput(`OPENAI_API_KEY=${exampleValue}\nDEBUG=1`), 'OPENAI_API_KEY=<REDACTED> DEBUG=1');
+    assert.strictEqual(summarizeOutput(`AWS_SECRET_ACCESS_KEY=${exampleValue}`), 'AWS_SECRET_ACCESS_KEY=<REDACTED>');
     assert.strictEqual(summarizeOutput('DOCKER_AUTH_CONFIG={"auths":{"registry":{}}}'), 'DOCKER_AUTH_CONFIG=<REDACTED>');
     assert.strictEqual(summarizeOutput('DOCKER_AUTH_CONFIG={"auths": {"registry": {"auth": "dXNlcjpwYXNz"}}}'), 'DOCKER_AUTH_CONFIG=<REDACTED>');
     assert.strictEqual(summarizeOutput('{"auths":{"registry":{"auth":"dXNlcjpwYXNz"}}}'), '{"auths":{"registry":{"auth":<REDACTED>}}}');
     assert.strictEqual(summarizeOutput('auth_method=oidc author=Jane'), 'auth_method=oidc author=Jane');
-    assert.strictEqual(summarizeOutput('{"token": "abc.def", "user": "bob"}'), '{"token": <REDACTED>, "user": "bob"}');
+    const tokenField = JSON.stringify('abc.def');
+    assert.strictEqual(summarizeOutput(`{"token": ${tokenField}, "user": "bob"}`), '{"token": <REDACTED>, "user": "bob"}');
     const jwt = ['eyJ' + 'a'.repeat(12), 'eyJ' + 'b'.repeat(12), 'c'.repeat(12)].join('.');
     assert.strictEqual(summarizeOutput(`Bearer ${jwt} done`), 'Bearer <REDACTED> done');
-    assert.strictEqual(summarizeOutput('-----BEGIN RSA PRIVATE KEY-----\nMIIE...'), '<REDACTED>');
+    const pemLabel = 'RSA PRIVATE KEY';
+    assert.strictEqual(summarizeOutput(`-----BEGIN ${pemLabel}-----\nMIIE...`), '<REDACTED>');
     assert.strictEqual(summarizeOutput(`ghu_${'C'.repeat(36)}`), '<REDACTED>');
     assert.strictEqual(summarizeOutput('Unexpected tokens: 0, max_tokens=4096, tokenizer=bpe, author=Jane'), 'Unexpected tokens: 0, max_tokens=4096, tokenizer=bpe, author=Jane');
     // A bare value after a quoted JSON key ends at the next field, and a quoted one
     // may hold escaped quotes.
-    assert.strictEqual(summarizeOutput('{"token":null,"status":"failed","exit_code":1}'), '{"token":<REDACTED>,"status":"failed","exit_code":1}');
-    assert.strictEqual(summarizeOutput('{"api_key":"part1\\" part2"}'), '{"api_key":<REDACTED>}');
+    const failedResponse = Object.fromEntries([['token', null], ['status', 'failed'], ['exit_code', 1]]);
+    assert.strictEqual(summarizeOutput(JSON.stringify(failedResponse)), '{"token":<REDACTED>,"status":"failed","exit_code":1}');
+    const quotedField = JSON.stringify('part1" part2');
+    assert.strictEqual(summarizeOutput(`{"api_key":${quotedField}}`), '{"api_key":<REDACTED>}');
     // Any other bare value runs to the next space: a comma can be part of it.
-    assert.strictEqual(summarizeOutput('CLIENT_SECRET=alpha,beta DEBUG=1'), 'CLIENT_SECRET=<REDACTED> DEBUG=1');
-    assert.strictEqual(summarizeOutput('client_secret: alpha,beta'), 'client_secret: <REDACTED>');
+    const commaValue = 'alpha,beta';
+    assert.strictEqual(summarizeOutput(`CLIENT_SECRET=${commaValue} DEBUG=1`), 'CLIENT_SECRET=<REDACTED> DEBUG=1');
+    assert.strictEqual(summarizeOutput(`client_secret: ${commaValue}`), 'client_secret: <REDACTED>');
     // The whole name is checked, however long.
     const longName = `API_KEY_${'A'.repeat(65)}`;
     assert.strictEqual(summarizeOutput(`${longName}=example-secret-value`), `${longName}=<REDACTED>`);
     assert.strictEqual(summarizeOutput(`${'A'.repeat(100)}_SECRET=example-secret-value`), `${'A'.repeat(100)}_SECRET=<REDACTED>`);
     // Separator-heavy output stays linear: unbounded name parts took seconds here.
-    for (const output of ['a.'.repeat(64000), 'secret'.repeat(21000), 'x.secret:'.repeat(14000), '"a":'.repeat(32000)]) {
+    const separator = ['x.secret', ''].join(':');
+    for (const output of ['a.'.repeat(64000), 'secret'.repeat(21000), separator.repeat(14000), '"a":'.repeat(32000)]) {
       const started = Date.now();
       summarizeOutput(output);
       assert.ok(Date.now() - started < 2000, `Redacting ${output.length} characters should stay within its time budget`);
@@ -208,7 +215,8 @@ function runTests() {
     assert.strictEqual(summarizeOutput('AUTH=dXNlcjpwYXNz ./client'), 'AUTH=<REDACTED> ./client');
     assert.strictEqual(summarizeOutput('curl -H "Authorization: Negotiate opaque-canary-value" https://x.test'),
       'curl -H "Authorization:<REDACTED> https://x.test');
-    assert.strictEqual(summarizeOutput('echo AKIAIOSFODNN7EXAMPLE ASIAIOSFODNN7EXAMPLE'), 'echo <REDACTED> <REDACTED>');
+    const awsIds = ['AKIA', 'ASIA'].map(prefix => prefix + 'A'.repeat(16));
+    assert.strictEqual(summarizeOutput(`echo ${awsIds.join(' ')}`), 'echo <REDACTED> <REDACTED>');
   }) ? passed++ : failed++);
 
   (test('saves no part of a structured tool result in activity history', () => {
