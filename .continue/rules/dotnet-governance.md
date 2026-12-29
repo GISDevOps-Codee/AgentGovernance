@@ -23,15 +23,15 @@ Follow `AGENTS.md` in the `AgentGovernance` (`dotnet-agent-governance`) reposito
    >
    > **How would you like to proceed?**
    > - Reply **`Yes`** or **`Recommended`** to apply the mandatory (`[x]` Required) and pre-selected (`[x]` Recommended) skills.
-   > - Reply **`Update`** or **`Update and proceed`** (or **`Update: 2, 3`**) to preview Microsoft skill changes only. Applying a revision and resuming work require separate approvals.
+   > - Reply **`Update`** or **`Update and proceed`** (or **`Update: 2, 3`**) to update Microsoft skills and continue in Standard mode. Enterprise previews only and requires separate approvals.
    > - Reply with **specific numbers, titles or slugs** (e.g., `2, 4`) to customize optional skills (mandatory skills remain locked and enforced).
    > - Reply **`All`** to apply every listed skill, **`None`** to skip optional skills only (mandatory `shared-foundation-governance` remains enforced), or **`Cancel`** to abort.
 
 3. **Execution, Precedence & Enforcement:**
    - Do **not** modify project files, run migrations, or apply refactorings until the user responds to the checklist.
-   - **Update requests:** Preserve context. Run only the Microsoft sync preview with --dry-run. Show the resolved SHA and changes, then stop. Require explicit approval of that SHA before applying with --ref. Rebuild the checklist and wait for fresh selection before resuming.
+   - **Update requests:** Standard runs the Microsoft sync, checks success and resumes only the selected skills. Enterprise previews with --dry-run, requires separate approval of the exact --ref SHA and a fresh checklist. Stop on failure.
    - Read the full `SKILL.md` (and any referenced supplementary files) for mandatory **`shared-foundation-governance`** plus any optional skills selected by number, title or slug. If the user replies **`None`**, skip optional skills only while keeping `shared-foundation-governance` active; if **`Cancel`** / **`Stop`**, abort without edits.
    - **Conflict Resolution Rule:** Original `Shared.Foundation` architectural rules (`IUnitOfWork`, `IGenericRepository<T>`, zero direct `DbContext` in `Application`/`API`, `IRawSqlExecutor`, `GlobalExceptionMiddleware`, unified `AddSharedFoundation`) strictly override conflicting generic patterns while using `.NET 11` / `C# 15` syntax and optimizations.
    - End the task with an **"Applied Governance Skills"** confirmation block listing **Shared Foundation Governance** (`shared-foundation-governance`) *(Mandatory)* and any applied optional skills (by title and slug) with key rules/optimizations applied from each.
 
-Require host sandboxing and read-only governance. Follow governance/external-skills.md. Skip unreviewed revisions. Never auto-run helpers, hooks or installs.
+Follow SECURITY.md and governance/external-skills.md. Default Standard. Respect Enterprise host policy. Before publishing, scan and stop on flags. Never approve on the user’s behalf.
