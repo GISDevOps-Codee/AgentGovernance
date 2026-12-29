@@ -73,6 +73,9 @@ test('preview, cancellation, changed approval, scoped and bulk fast-forwards', c
   const preview = run(['--check']);
   assert.equal(preview.status, 0, preview.stderr);
   assert.match(preview.stdout, /first change/);
+  assert.match(preview.stdout, /Patch SHA-256: [a-f0-9]{64}/);
+  assert.match(preview.stdout, /GIT binary patch/);
+  assert.match(preview.stdout, /\+first change/);
   assert.equal(fs.readFileSync(file, 'utf8'), original);
   const dir = path.join(root, first.local_path);
   const dry = run(['--repo', first.name, '--dry-run']);
