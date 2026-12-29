@@ -1,1 +1,134 @@
+name: AgentGovernance CI
 
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node-governance:
+    name: Governance & Security (Node ${{ matrix.node }} - ${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22']
+        mode: ['standard', 'enterprise']
+    env:
+      AGENT_GOVERNANCE_MODE: ${{ matrix.mode }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run full test suite (${{ matrix.mode }} mode)
+        run: npm test
+
+      - name: Run unified security readiness check
+        if: matrix.node == '20' && matrix.mode == 'standard'
+        run: node scripts/security-check.mjs
+
+      - name: Generate and verify dependency inventory
+        if: matrix.node == '20' && matrix.mode == 'standard'
+        run: |
+          node scripts/dependency-inventory.mjs > dependency-inventory.json
+          node -e "const inv = JSON.parse(require('fs').readFileSync('dependency-inventory.json','utf8')); if (!Array.isArray(inv) && typeof inv !== 'object') process.exit(1); console.log('Inventory generated successfully.');"
+          rm -f dependency-inventory.json
+
+      - name: Audit production npm dependencies
+        if: matrix.node == '20' && matrix.mode == 'standard'
+        run: npm audit --omit=dev --audit-level=high
+
+  publication-guard:
+    name: Publication Guard Scan
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Scan pull request commit range
+        run: node scripts/publication-guard.mjs range "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+
+  powershell-validation:
+    name: PowerShell Validation (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate PowerShell syntax and policy contracts
+        shell: pwsh
+        run: ./scripts/validate-powershell.ps1
+
+      - name: Run foundation-docs sync tests with live PowerShell
+        run: node --test tests/foundation-docs.test.mjs
+
+  azure-pipeline-validation:
+    name: Azure Pipeline & Shell Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax-check shell scripts
+        run: |
+          bash -n scripts/publish-shared-foundation-docs.sh
+          bash -n scripts/sync-upstream-skills.sh
+          bash -n scripts/update-skills.sh
+
+      - name: Run Azure DevOps pipeline integration tests
+        run: node --test tests/azure-integration.test.mjs
