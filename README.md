@@ -1,5 +1,7 @@
 # AgentGovernance
 
+**Before your first push**, run `node scripts/publication-guard.mjs install` in each trusted clone. Standard mode is the default. Set `AGENT_GOVERNANCE_MODE=enterprise` in the trusted host to require independent skill reviews and separate update approvals. Both modes use the same publication checks.
+
 Read [deployment and update controls](SECURITY.md) before enabling automation. SDK downloads require a trusted installer digest. See [setup parameters](tools/README.md).
 
 **One governance layer and opt-in skill registry for AI coding assistants across every stack.**
@@ -184,7 +186,7 @@ You can read checked-in skills offline without Node.js or a `.NET` SDK. For a fi
    | `Yes` or `Recommended` | Load mandatory baseline (for `.NET`) and checked recommendations. |
    | Numbers, titles, or slugs (e.g., `2, 4`) | Load baseline (for `.NET`) plus only the specified optional choices. |
    | `All` or `None` | Include every listed skill, or proceed with only the baseline (`.NET`) / no optional skills. |
-   | `Update`, `Update and proceed`, `Update: 2, 3`, `Update All` | Preview only. Approve the exact Microsoft SHA separately, then choose skills again before resuming. |
+   | `Update`, `Update and proceed`, `Update: 2, 3`, `Update All` | Standard updates and resumes the original selection. Enterprise previews only and requires a reviewed SHA and fresh selection. |
    | `Cancel` or `Stop` | End without running commands or making edits. |
 
 4. **Report applied skills:** After execution, the assistant ends with **Applied Governance Skills**, listing the titles and slugs used. A new session, different target, or material scope change requires fresh approval.
