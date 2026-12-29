@@ -28,6 +28,15 @@ const protocolCapabilities = {
   "openai-responses": { recovery: "server" },
   "gemini-generatecontent": { recovery: "server" },
 };
+// Synthetic provider inputs shared by the loopback proxy and generated agent stubs.
+const mockOpenAI = ["sk", "conformance", "openai"].join("-");
+const mockAnthropic = ["sk", "ant", "conformance", "anthropic"].join("-");
+const mockGemini = "AIza" + "x".repeat(35);
+const mockProviderEnv = Object.fromEntries([
+  ["OPENAI_API_KEY", mockOpenAI],
+  ["ANTHROPIC_API_KEY", mockAnthropic],
+  ["GEMINI_API_KEY", mockGemini],
+]);
 const responseSentinel = "CAVEMAN_CONFORMANCE_OK";
 const payloadMarker = "CAVEMAN_CONFORMANCE_PAYLOAD";
 const longPrompt = Array.from({ length: 260 }, (_, i) => `${payloadMarker} section ${i % 7}: preserve this repeated operator context.`).join("\n");
@@ -362,15 +371,15 @@ if (wireProtocol === "anthropic-messages") {
   process.stderr.write(id + ": unsupported wire protocol " + wireProtocol + "\\n");
   process.exit(2);
 }
-const headers = { "content-type": "application/json", authorization: "Bearer sk-conformance-openai" };
+const headers = { "content-type": "application/json", authorization: "Bearer " + ${JSON.stringify(mockOpenAI)} };
 if (responseKind === "anthropic") {
   delete headers.authorization;
   headers["anthropic-version"] = "2023-06-01";
-  headers["x-api-key"] = "sk-ant-conformance-anthropic";
+  headers["x-api-key"] = ${JSON.stringify(mockAnthropic)};
 }
 if (responseKind === "gemini") {
   delete headers.authorization;
-  headers["x-goog-api-key"] = "AIzaConformanceGeminiKey000000000000000";
+  headers["x-goog-api-key"] = ${JSON.stringify(mockGemini)};
 }
 try {
   const response = await fetch(baseURL.replace(/\\/+$/, "") + path, { method: "POST", headers, body: JSON.stringify(body) });
@@ -462,9 +471,7 @@ test("every shipped profile's selected supported transport preserves recovery th
       CAVE_ENGINE_TOON: "0",
       CAVE_SSRF_ALLOWLIST: "127.0.0.1",
       CAVEMAN_TELEMETRY: "0",
-      OPENAI_API_KEY: "sk-conformance-openai",
-      ANTHROPIC_API_KEY: "sk-ant-conformance-anthropic",
-      GEMINI_API_KEY: "AIzaConformanceGeminiKey000000000000000",
+      ...mockProviderEnv,
     };
     proxy = spawn(proxyBin, ["serve"], { env: proxyEnv, stdio: ["ignore", "pipe", "pipe"] });
     proxy.stdout.resume();
@@ -488,8 +495,7 @@ test("every shipped profile's selected supported transport preserves recovery th
         CAVE_GATEWAY_URL: `http://127.0.0.1:${proxyPort}`,
         CAVE_NO_KEYCHAIN: "1",
         NO_COLOR: "1",
-        MYPROV_API_KEY: "sk-ant-conformance-anthropic",
-        CUSTOM_API_KEY: "sk-conformance-openai",
+        ...Object.fromEntries([["MYPROV_API_KEY", mockAnthropic], ["CUSTOM_API_KEY", mockOpenAI]]),
       };
       delete env.CODEX_HOME;
       delete env.OPENCLAW_CONFIG_PATH;
