@@ -8,7 +8,7 @@ This directory provides unattended-ready PowerShell provisioning utilities for d
 
 ### Example
 
-Supply reviewed values through your own configuration. Do not derive an approval from an untrusted download.
+For unattended installation, preconfigure trusted script digests in `AGENT_GOVERNANCE_SDK_INSTALLER_SHA256` and `AGENT_GOVERNANCE_CREDENTIAL_INSTALLER_SHA256`. Explicit parameters override these defaults. Supply reviewed values through your own configuration. Do not derive an approval from an untrusted download.
 
     . ./tools/Setup-DotNetEnvironment.ps1 -SdkVersion 11.0.100 -SdkInstallerSha256 $approvedDigest
 

@@ -29,8 +29,8 @@ param(
     [ValidateSet('Auto', 'User', 'Machine')]
     [string]$Scope = 'User',
 
-    [string]$SdkInstallerSha256 = '',
-    [string]$CredentialInstallerSha256 = '',
+    [string]$SdkInstallerSha256 = $env:AGENT_GOVERNANCE_SDK_INSTALLER_SHA256,
+    [string]$CredentialInstallerSha256 = $env:AGENT_GOVERNANCE_CREDENTIAL_INSTALLER_SHA256,
     [switch]$PersistEnvironment,
     [switch]$UpdateProfiles,
 
