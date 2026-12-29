@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { governanceMode } from './governance-mode.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
@@ -203,8 +204,9 @@ export function verifyAdapters(rootDir) {
 async function main() {
   const {values} = parseArgs({options:{ref:{type:'string'},'dry-run':{type:'boolean'},check:{type:'boolean'},recover:{type:'boolean'}}});
   requireThat([values.check,values['dry-run'],values.recover].filter(Boolean).length <= 1,'Choose one mode');
+  const mode = governanceMode();
   const ref = values.ref ?? 'HEAD';
-  if (!values.check && !values.recover && !values['dry-run']) {
+  if (!values.check && !values.recover && !values['dry-run'] && (mode === 'enterprise' || values.ref !== undefined)) {
     requireThat(/^[a-f0-9]{40}$/.test(ref), 'Preview with --dry-run and apply with --ref <reviewed commit SHA>');
   }
   requireThat(ref && !ref.startsWith('-') && !/[\s:~^*?\[\\]/.test(ref),'Expected upstream branch, tag or commit');

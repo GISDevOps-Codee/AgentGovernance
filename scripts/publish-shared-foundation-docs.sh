@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+guard="$(cd -- "$(dirname -- "$0")" && pwd)/publication-guard.mjs"
 
 directory=local-skills/shared-foundation-governance/references
 files=("$directory/USAGE_GUIDE.md" "$directory/PROJECT_OVERVIEW.md" "$directory/version.yml")
@@ -35,6 +36,7 @@ git restore --source="$desired" --staged --worktree -- "${files[@]}"
 if ! git diff --cached --quiet; then
   git -c user.name='Foundation docs sync' -c user.email='docs-sync@example.test' commit -m "$subject" -m "Foundation-Source: $revision"
 fi
+node "$guard" range "$base" "$(git rev-parse HEAD)"
 git push origin "HEAD:refs/heads/$branch"
 
 context=(--organization "${SYSTEM_COLLECTIONURI:?}" --project "${SYSTEM_TEAMPROJECT:?}" --repository AgentGovernance)
