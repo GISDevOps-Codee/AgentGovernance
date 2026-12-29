@@ -40,7 +40,7 @@
       ]
     },
     "entries": [
-      "skills/productivity/grill-me/SKILL.md"
+      "skills/productivity/grilling/SKILL.md"
     ],
     "never_auto_activate": true
   },
@@ -180,7 +180,7 @@
       ]
     },
     "entries": [
-      "skills/graphify/SKILL.md"
+      "governed/graphify/SKILL.md"
     ],
     "never_auto_activate": true
   },
