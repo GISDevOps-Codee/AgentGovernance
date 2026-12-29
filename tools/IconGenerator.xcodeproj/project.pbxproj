@@ -1,0 +1,92 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		FC0000000000000000000001 = {
+			isa = PBXProject;
+			buildConfigurationList = FC0000000000000000000002;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			knownRegions = (en, Base);
+			mainGroup = FC0000000000000000000003;
+			productRefGroup = FC0000000000000000000004;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (FC0000000000000000000005);
+		};
+		FC0000000000000000000002 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (FC0000000000000000000006);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FC0000000000000000000003 = {
+			isa = PBXGroup;
+			children = (FC0000000000000000000007, FC0000000000000000000004);
+			sourceTree = "<group>";
+		};
+		FC0000000000000000000004 = {
+			isa = PBXGroup;
+			children = (FC0000000000000000000008);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FC0000000000000000000005 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FC0000000000000000000009;
+			buildPhases = (FC000000000000000000000A);
+			buildRules = ();
+			dependencies = ();
+			name = IconGenerator;
+			productName = IconGenerator;
+			productReference = FC0000000000000000000008;
+			productType = "com.apple.product-type.tool";
+		};
+		FC0000000000000000000006 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		FC0000000000000000000007 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			name = generate_icons.swift;
+			path = "../external-skills/ecc/skills/ios-icon-gen/scripts/generate_icons.swift";
+			sourceTree = SOURCE_ROOT;
+		};
+		FC0000000000000000000008 = {
+			isa = PBXFileReference;
+			explicitFileType = "compiled.mach-o.executable";
+			path = IconGenerator;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		FC0000000000000000000009 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (FC000000000000000000000B);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FC000000000000000000000A = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (FC000000000000000000000C);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		FC000000000000000000000B = {
+			isa = XCBuildConfiguration;
+			buildSettings = { PRODUCT_NAME = IconGenerator; };
+			name = Release;
+		};
+		FC000000000000000000000C = {
+			isa = PBXBuildFile;
+			fileRef = FC0000000000000000000007;
+		};
+	};
+	rootObject = FC0000000000000000000001;
+}
