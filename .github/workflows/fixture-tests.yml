@@ -1,0 +1,66 @@
+name: Fixture tests
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  redaction:
+    name: Go and JavaScript redaction
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test session activity redaction
+        run: node external-skills/ecc/tests/hooks/session-activity-tracker-output.test.js
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: external-skills/caveman/go.mod
+          cache: false
+      - name: Test Go redaction
+        working-directory: external-skills/caveman
+        run: go test -mod=readonly -count=1 ./shared/platform/redact
+
+  conformance:
+    name: CLI conformance with local providers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: external-skills/caveman
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: external-skills/caveman/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install locked CLI build dependencies
+        run: npx --yes pnpm@10.14.0 install --frozen-lockfile --ignore-scripts --filter "@caveman-ai/cli..."
+      - name: Build CLI and real compression engine
+        run: |
+          npm --prefix packages/cli run build
+          go build -mod=readonly -o "$RUNNER_TEMP/caveman-proxy" ./proxy/cmd/caveman-proxy
+      - name: Exercise every shipped profile against loopback fixtures
+        env:
+          CAVEMAN_TEST_PROXY_BIN: ${{ runner.temp }}/caveman-proxy
+        run: |
+          test -x "$CAVEMAN_TEST_PROXY_BIN"
+          node --import ./packages/cli/tests/fixtures/sanitize-host-env.mjs --test --test-force-exit packages/cli/tests/agent-compression-conformance.runtime.mjs
