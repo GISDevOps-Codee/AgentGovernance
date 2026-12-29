@@ -5,7 +5,7 @@ resources:
   repositories:
     - repository: foundation
       type: git
-      name: YOUR_PROJECT/YOUR_FOUNDATION_REPOSITORY  # Replace before enabling this template
+      name: TAPS/TAPS.BuildingBlocks
       ref: refs/heads/dev
       trigger:
         branches:
