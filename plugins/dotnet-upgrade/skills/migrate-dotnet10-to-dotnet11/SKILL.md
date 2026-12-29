@@ -44,7 +44,7 @@ Migrate a .NET 10 project or solution to .NET 11, systematically resolving all b
 ### Step 1: Assess the project
 
 1. Identify how the project is built and tested. Look for build scripts, `.sln`/`.slnx` files, or individual `.csproj` files.
-2. Run `dotnet --list-sdks` and `dotnet --version` to confirm the .NET 11 SDK (`11.0.*`) is installed. If the `.NET 11` SDK is missing on the local machine or VM, inform the user and offer to run `AgentGovernance/tools/Setup-DotNetEnvironment.ps1` (`powershell -NoProfile -ExecutionPolicy Bypass -File <AgentGovernance>/tools/Setup-DotNetEnvironment.ps1`), then re-verify `dotnet --list-sdks` before proceeding.
+2. Run `dotnet --list-sdks` and `dotnet --version` to confirm the .NET 11 SDK (`11.0.*`) is installed. If the `.NET 11` SDK is missing on the local machine or VM, inform the user and offer to run `AgentGovernance/tools/Setup-DotNetEnvironment.ps1` (`powershell -NoProfile -File <AgentGovernance>/tools/Setup-DotNetEnvironment.ps1 -SdkInstallerSha256 <approved-script-sha256>`), then re-verify `dotnet --list-sdks` before proceeding.
 3. Determine which technology areas the project uses by examining:
    - **SDK attribute**: `Microsoft.NET.Sdk.Web` → ASP.NET Core; `Microsoft.NET.Sdk.WindowsDesktop` with `<UseWPF>` or `<UseWindowsForms>` → WPF/WinForms
    - **PackageReferences**: `Microsoft.EntityFrameworkCore.*` → EF Core; `Microsoft.EntityFrameworkCore.Cosmos` → Cosmos DB provider

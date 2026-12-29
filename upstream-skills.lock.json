@@ -2108,7 +2108,7 @@
       "mode": "100644"
     },
     "plugins/dotnet-upgrade/skills/migrate-dotnet10-to-dotnet11/SKILL.md": {
-      "sha256": "14b60151e98013c28c6e74648480ee28014167db9302f40c4c46cdd56f5018a9",
+      "sha256": "cc04ef3a84f8397710eafc1ba384fc082ceb38ec7eee24f9bfe474a73c86f911",
       "mode": "100644"
     },
     "plugins/dotnet-upgrade/skills/migrate-dotnet10-to-dotnet11/references/aspnetcore-dotnet10to11.md": {
@@ -2716,5 +2716,5 @@
       "mode": "100644"
     }
   },
-  "integrity": "87658fff7c9f500cb7102271b6576b11abecd61d8d3c1729f18197deea1c5fd0"
+  "integrity": "0daf614681d38767d3bd3ddc8f0bab87dfaa5cce71e5f78bd53fbf1f065d5674"
 }

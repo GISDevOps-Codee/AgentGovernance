@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { governanceMode } from './governance-mode.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
@@ -127,6 +128,9 @@ export function publish(rootDir, staged, lock, mode, beforeMove = () => {}) {
     if (!equal(actual,after)) plan.push({key,before:before || null,after:after || null});
   }
   console.log(`${lock.commit}: ${Object.keys(lock.skills).length} skills; ${plan.length} file changes; additional: ${lock.additional.join(', ') || 'none'}; missing/empty: ${lock.missingOrEmpty.join(', ') || 'none'}`);
+  if (mode === 'dry') {
+    for (const {key,before,after} of plan) console.log(JSON.stringify({path:key, before, after}));
+  }
   if (!plan.length || mode !== 'apply') {
     if (mode === 'apply') {
       for (const legacyDir of ['.agents/skills', '.agents/.claude-plugin', '.agents/.codex-plugin', 'plugins']) {
@@ -200,7 +204,11 @@ export function verifyAdapters(rootDir) {
 async function main() {
   const {values} = parseArgs({options:{ref:{type:'string'},'dry-run':{type:'boolean'},check:{type:'boolean'},recover:{type:'boolean'}}});
   requireThat([values.check,values['dry-run'],values.recover].filter(Boolean).length <= 1,'Choose one mode');
+  const mode = governanceMode();
   const ref = values.ref ?? 'HEAD';
+  if (!values.check && !values.recover && !values['dry-run'] && (mode === 'enterprise' || values.ref !== undefined)) {
+    requireThat(/^[a-f0-9]{40}$/.test(ref), 'Preview with --dry-run and apply with --ref <reviewed commit SHA>');
+  }
   requireThat(ref && !ref.startsWith('-') && !/[\s:~^*?\[\\]/.test(ref),'Expected upstream branch, tag or commit');
   return locked(root,() => {
     if (values.recover) {
@@ -222,6 +230,8 @@ async function main() {
       git(clone,'remote','add','origin',url); git(clone,'config','remote.origin.promisor','true'); git(clone,'config','remote.origin.partialclonefilter','blob:none');
       git(clone,'fetch','--quiet','--depth=1','--filter=blob:none','--no-tags','origin',ref);
       const commit = git(clone,'rev-parse','--verify','FETCH_HEAD^{commit}').trim();
+      if (/^[a-f0-9]{40}$/.test(ref)) requireThat(commit === ref, 'Fetched commit differs from reviewed revision');
+      console.log('Upstream commit:', commit);
       git(clone,'sparse-checkout','set','--cone','plugins',...markets);
       git(clone,'-c','advice.detachedHead=false','checkout','--quiet','--detach',commit);
       const lock = collect(clone,staged,commit);

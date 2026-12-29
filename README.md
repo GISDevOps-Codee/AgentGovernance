@@ -1,5 +1,9 @@
 # AgentGovernance
 
+**Before your first push**, run `node scripts/publication-guard.mjs install` in each trusted clone. Standard mode is the default. Set `AGENT_GOVERNANCE_MODE=enterprise` in the trusted host to require independent skill reviews and separate update approvals. Both modes use the same publication checks.
+
+Read [deployment and update controls](SECURITY.md) before enabling automation. SDK downloads require a trusted installer digest. See [setup parameters](tools/README.md).
+
 **One governance layer and opt-in skill registry for AI coding assistants across every stack.**
 
 AgentGovernance helps teams control which guidance an AI assistant loads for a task—covering **UI/UX design and critique**, **token management**, **minimal code changes**, **code simplification and optimization**, **requirement stress-testing and missing-context questions**, **architecture exploration**, **dependency graphing**, **document generation**, and **enterprise .NET development**.
@@ -76,13 +80,13 @@ Each entry in `governance/external-skills-manifest.json` is configured with `nev
 | # | Collection | Source repo | Key focus | What it does | Example prompt / trigger | Entry path(s) |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Superpowers** (`superpowers`) | [obra/superpowers](https://github.com/obra/superpowers) | Implementation planning | Turns an agreed feature specification into structured implementation steps. | *"Write an implementation plan for this approved export feature."* | `skills/writing-plans/SKILL.md` |
-| 2 | **Matt Pocock Skills** (`mattpocock-skills`) | [mattpocock/skills](https://github.com/mattpocock/skills) | Clarifying questions & edge cases | Questions assumptions and prompts you about missing requirements and edge cases. | *"Stress-test this subscription plan for missing edge cases."* | `skills/productivity/grill-me/SKILL.md` |
+| 2 | **Matt Pocock Skills** (`mattpocock-skills`) | [mattpocock/skills](https://github.com/mattpocock/skills) | Clarifying questions & edge cases | Questions assumptions and prompts you about missing requirements and edge cases. | *"Stress-test this subscription plan for missing edge cases."* | `skills/productivity/grilling/SKILL.md` |
 | 3 | **ECC** (`ecc`) | [affaan-m/ECC](https://github.com/affaan-m/ECC) | Agent workflow review | Reviews AI agent harness design, tool coordination, and approval flows. | *"Review how this agent workflow coordinates tools and approvals."* | `skills/agent-harness-construction/SKILL.md` |
 | 4 | **Andrej Karpathy Skills** (`andrej-karpathy-skills`) | [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) | Less code / minimal diffs | Checks whether an implementation changes more than necessary. | *"Check whether this Python patch changes more than necessary."* | `skills/karpathy-guidelines/SKILL.md` |
 | 5 | **Anthropic Skills** (`anthropic-skills`) | [anthropics/skills](https://github.com/anthropics/skills) | Document generation | Generates DOCX, PPTX, XLSX, or PDF deliverables in the requested format only. | *"Generate a PDF from these release notes."* | `skills/docx/SKILL.md`, `skills/pptx/SKILL.md`, `skills/xlsx/SKILL.md`, `skills/pdf/SKILL.md` |
 | 6 | **Ponytail** (`ponytail`) | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | Code optimization & simplification | Spots overengineering and proposes a simpler implementation. | *"Simplify the redundant layers in this Java service."* | `skills/ponytail/SKILL.md` |
 | 7 | **UI/UX Pro Max** (`ui-ux-pro-max`) | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | UI/UX design | Designs frontend interfaces, layouts, and interaction patterns. | *"Redesign the signup flow for this web app."* | `.claude/skills/ui-ux-pro-max/SKILL.md` |
-| 8 | **Graphify** (`graphify`) | [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) (`v8`) | Dependency & knowledge graphs | Maps code relationships across modules as a graph. | *"Build a dependency graph of these Go packages."* | `skills/graphify/SKILL.md` |
+| 8 | **Graphify** (`graphify`) | [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify) (`v8`) | Dependency & knowledge graphs | Maps code relationships across modules as a graph. | *"Build a dependency graph of these Go packages."* | `governed/graphify/SKILL.md` |
 | 9 | **Caveman** (`caveman`) | [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) | Token management | Uses compressed, terse technical wording when explicitly requested. | *"Use compressed technical wording for this status update."* | `skills/caveman/SKILL.md` |
 | 10 | **Addy Agent Skills** (`addy-agent-skills`) | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | Engineering quality | Reviews application code for maintainability and engineering quality. | *"Review the engineering quality of these API changes."* | `skills/code-review-and-quality/SKILL.md` |
 | 11 | **Understand Anything** (`understand-anything`) | [KnowifyLab/Understand-Anything](https://github.com/KnowifyLab/Understand-Anything) | Architecture walkthrough | Explains multi-module repository architecture and responsibilities. | *"Explain the architecture and responsibilities of these modules."* | `understand-anything-plugin/skills/understand-explain/SKILL.md` |
@@ -171,7 +175,7 @@ You can read checked-in skills offline without Node.js or a `.NET` SDK. For a fi
 2. **Propose skills:** Presents human-readable titles with recommended options checked and supporting options unchecked. Item #1 is always locked:
 
    ```text
-   AgentGovernance — Available Skills Checklist
+   📋 AgentGovernance — Available Skills Checklist
    1. [x] Shared Foundation Governance (Mandatory — Required)
    ```
 
@@ -182,7 +186,7 @@ You can read checked-in skills offline without Node.js or a `.NET` SDK. For a fi
    | `Yes` or `Recommended` | Load mandatory baseline (for `.NET`) and checked recommendations. |
    | Numbers, titles, or slugs (e.g., `2, 4`) | Load baseline (for `.NET`) plus only the specified optional choices. |
    | `All` or `None` | Include every listed skill, or proceed with only the baseline (`.NET`) / no optional skills. |
-   | `Update`, `Update and proceed`, `Update: 2, 3`, `Update All` | Refresh Microsoft skills first, then continue with the selection. Does **not** update external collections. |
+   | `Update`, `Update and proceed`, `Update: 2, 3`, `Update All` | Standard updates and resumes the original selection. Enterprise previews only and requires a reviewed SHA and fresh selection. |
    | `Cancel` or `Stop` | End without running commands or making edits. |
 
 4. **Report applied skills:** After execution, the assistant ends with **Applied Governance Skills**, listing the titles and slugs used. A new session, different target, or material scope change requires fresh approval.

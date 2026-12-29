@@ -22,12 +22,14 @@ Display this exact checklist before modifying project files, running migrations,
 >
 > **How would you like to proceed?**
 > - Reply **`Yes`** or **`Recommended`** to apply the mandatory (`[x]` Required) and pre-selected (`[x]` Recommended) skills.
-> - Reply **`Update`** or **`Update and proceed`** (or **`Update: 2, 3`**) to pull the latest skills from Microsoft (`dotnet/skills`) first and immediately proceed with your original request.
+> - Reply **`Update`** or **`Update and proceed`** (or **`Update: 2, 3`**) to update Microsoft skills and continue in Standard mode. Enterprise previews only and requires separate approvals.
 > - Reply with **specific numbers, titles or slugs** (e.g., `2, 4`) to customize optional skills (mandatory skills remain locked and enforced).
 > - Reply **`All`** to apply every listed skill, **`None`** to skip optional skills only (mandatory `shared-foundation-governance` remains enforced), or **`Cancel`** to abort.
 
 ## 3. Execution & Enforcement Rules
 1. **Strict Gate:** Wait for the user's response before modifying project files, running migrations, or applying refactorings.
-2. **Update & Proceed Without Losing Context:** If the user replies **`Update`** or **`Update and proceed`**, keep the user's original prompt and requirements in working context, run `./scripts/sync-upstream-skills.ps1` (or `bash scripts/sync-upstream-skills.sh`) to fetch the latest skills from Microsoft, load mandatory `shared-foundation-governance` plus the selected `SKILL.md` files, and immediately execute the original implementation without re-asking what to implement.
+- **Update requests:** Standard runs the Microsoft sync, checks success and resumes only the selected skills. Enterprise previews with --dry-run, requires separate approval of the exact --ref SHA and a fresh checklist. Stop on failure.
 3. **Load & Apply Mandatory + Selected Skills:** Read the full `SKILL.md` (and any referenced supplementary files) for mandatory **`shared-foundation-governance`** plus the optional skills the user selected (by number, title or slug). If the user replies **`None`**, skip optional skills only while keeping `shared-foundation-governance` enforced; if **`Cancel`** / **`Stop`**, abort without edits.
 4. **Completion Summary:** Include a brief **"Applied Governance Skills"** confirmation block at the end of the task listing **Shared Foundation Governance** (`shared-foundation-governance`) *(Mandatory)* and any applied optional skills (by title and slug) with key rules/optimizations applied from each.
+
+Follow SECURITY.md and governance/external-skills.md. Default Standard. Respect Enterprise host policy. Before publishing, scan and stop on flags. Never approve on the user’s behalf.

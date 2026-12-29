@@ -1,3 +1,5 @@
 Follow AGENTS.md external rules: match prompt AND project, offer numbered titles and wait for consent. Run `./scripts/update-skills.sh --check` first for external updates, show commits and require separate approval before merging.
 
 Before any `.NET` project start, creation, migration, or edit, apply [AGENTS.md](../AGENTS.md): scan `AgentGovernance` (`skills/**/SKILL.md`, `local-skills/**/SKILL.md`, `plugins/**/skills/**/SKILL.md`, `plugin.json`), lock **`shared-foundation-governance`** at `#1` as `[x]` `*(Mandatory — Required)*` in **📋 AgentGovernance — Available Skills Checklist** (label items by frontmatter `title`, never raw slugs), wait for reply (`Yes`/`Recommended`, `Update`, numbers/titles/slugs, `All`, `None` keeping `shared-foundation-governance` active, or `Cancel`), give `Shared.Foundation` rules strict conflict precedence on `.NET 11`/`C# 15`, and end with **Applied Governance Skills**. If unavailable, stop.
+
+Follow SECURITY.md and governance/external-skills.md. Default Standard. Respect Enterprise host policy. Before publishing, scan and stop on flags. Never approve on the user’s behalf.

@@ -173,7 +173,7 @@ function normalized(name, description) {
 }
 
 const migrateDotnet11UpstreamStep = 'Run `dotnet --version` to confirm the .NET 11 SDK is installed. If it is not, stop and inform the user.';
-const migrateDotnet11HookStep = 'Run `dotnet --list-sdks` and `dotnet --version` to confirm the .NET 11 SDK (`11.0.*`) is installed. If the `.NET 11` SDK is missing on the local machine or VM, inform the user and offer to run `AgentGovernance/tools/Setup-DotNetEnvironment.ps1` (`powershell -NoProfile -ExecutionPolicy Bypass -File <AgentGovernance>/tools/Setup-DotNetEnvironment.ps1`), then re-verify `dotnet --list-sdks` before proceeding.';
+const migrateDotnet11HookStep = 'Run `dotnet --list-sdks` and `dotnet --version` to confirm the .NET 11 SDK (`11.0.*`) is installed. If the `.NET 11` SDK is missing on the local machine or VM, inform the user and offer to run `AgentGovernance/tools/Setup-DotNetEnvironment.ps1` (`powershell -NoProfile -File <AgentGovernance>/tools/Setup-DotNetEnvironment.ps1 -SdkInstallerSha256 <approved-script-sha256>`), then re-verify `dotnet --list-sdks` before proceeding.';
 
 function normalizedBody(name, body) {
   if (name !== 'migrate-dotnet10-to-dotnet11') return { body, transformed: false };

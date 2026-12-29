@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import YAML from 'yaml';
+import { governanceMode } from './governance-mode.mjs';
 
 const defaultRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const allowedFields = new Set([
@@ -446,14 +447,14 @@ export function renderChecklist(checklistItems) {
     '>',
     '> **How would you like to proceed?**',
     '> - Reply **`Yes`** or **`Recommended`** to apply the mandatory (`[x]` Required) and pre-selected (`[x]` Recommended) skills.',
-    '> - Reply **`Update`** or **`Update and proceed`** (or **`Update: 2, 3`**) to pull the latest skills from Microsoft (`dotnet/skills`) first and immediately proceed with your original request.',
+    '> - Reply **`Update`** or **`Update and proceed`** (or **`Update: 2, 3`**) to update Microsoft skills and continue in Standard mode. Enterprise previews only and requires separate approvals.',
     '> - Reply with **specific numbers, titles or slugs** (e.g., `2, 4`) to customize optional skills (mandatory skills remain locked and enforced).',
     '> - Reply **`All`** to apply every listed skill, **`None`** to skip optional skills only (mandatory `shared-foundation-governance` remains enforced), or **`Cancel`** to abort.'
   );
   return lines.join('\n');
 }
 
-export function resolveSelection(checklistItems, rawReply, originalContext = null) {
+export function resolveSelection(checklistItems, rawReply, originalContext = null, mode = governanceMode()) {
   const text = String(rawReply ?? '').trim();
   check(text.length > 0, 'Empty selection reply; please reply Yes, Recommended, Update, All, None, Cancel, or specific skill numbers, titles or slugs.');
 
@@ -468,14 +469,19 @@ export function resolveSelection(checklistItems, rawReply, originalContext = nul
     };
   }
 
+  mode = governanceMode(mode);
+  if (mode === 'enterprise' && /^update\b/i.test(text)) {
+    // Even legacy "Update and proceed" replies grant preview only.
+    return { mode: 'preview', cancelled: false, updateUpstreamFirst: false,
+      previewUpstream: true, preservedContext: originalContext, selected: [] };
+  }
   let updateUpstreamFirst = false;
   let selectionPart = text;
-  const updateMatch = /^update(?:\s+and\s+proceed|\s+skills)?(?:\s*[:,-]\s*|\s+)?([\s\S]*)$/i.exec(text);
+  const updateMatch = /^update\b(?:\s+and\s+proceed|\s+skills)?(?:\s*[:,-]\s*|\s+)?([\s\S]*)$/i.exec(text);
   if (updateMatch) {
     updateUpstreamFirst = true;
     selectionPart = (updateMatch[1] ?? '').trim() || 'Recommended';
   }
-
   const normalized = selectionPart.toLowerCase();
   const mandatoryItems = checklistItems.filter(item => item.mandatory);
 
