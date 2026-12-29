@@ -43,12 +43,13 @@ context=(--organization "${SYSTEM_COLLECTIONURI:?}" --project "${SYSTEM_TEAMPROJ
 find_pr() {
   az repos pr list "${context[@]}" --source-branch "$branch" --target-branch "$target" --status active --query '[0].pullRequestId' -o tsv
 }
-description="Source: Shared.Foundation@$revision. Documentation: $DOCS_VERSION. Reviewed skill rules: ${REVIEWED_VERSION:?}. Review any difference before merging."
+changed_summary=$(printf '%s' "$changed_files" | tr '\n' ', ' | sed 's/, $//')
+description="Source: Shared.Foundation@$revision. Documentation: $DOCS_VERSION. Reviewed skill rules: ${REVIEWED_VERSION:?}. Changed files: $changed_summary. Review any difference before merging."
 existing=$(find_pr)
 if [[ -n $existing ]]; then
-  az repos pr update --organization "$SYSTEM_COLLECTIONURI" --id "$existing" --description "$description" "$changed_files" --query pullRequestId -o tsv
+  az repos pr update --organization "$SYSTEM_COLLECTIONURI" --id "$existing" --description "$description" --query pullRequestId -o tsv
   exit 0
 fi
 az repos pr create "${context[@]}" --source-branch "$branch" --target-branch "$target" --title "$subject" \
-  --description "$description" "$changed_files" \
+  --description "$description" \
   --query pullRequestId -o tsv || { existing=$(find_pr); [[ -n $existing ]] || exit 1; echo "Active PR $existing"; }
