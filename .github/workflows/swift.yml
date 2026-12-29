@@ -1,0 +1,37 @@
+name: Swift build
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swift:
+    name: Build icon generator and check Swift fixtures
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile the macOS tool without executing it
+        run: |
+          xcodebuild -project tools/IconGenerator.xcodeproj -scheme IconGenerator \
+            -configuration Release -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" build
+          test -x "$RUNNER_TEMP/DerivedData/Build/Products/Release/IconGenerator"
+      - name: Type-check independent fixture groups
+        run: |
+          fixtures=external-skills/graphify/tests/fixtures
+          xcrun swiftc -typecheck "$fixtures"/swift_cross_file/*.swift
+          xcrun swiftc -typecheck -import-objc-header "$fixtures/objc_mixed/Bridging-Header.h" \
+            "$fixtures/objc_mixed/WidgetExtras.swift"
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          target="$(uname -m)-apple-ios17.0-simulator"
+          xcrun swiftc -typecheck -sdk "$sdk" -target "$target" "$fixtures/sample.swift"
+          xcrun swiftc -typecheck -parse-as-library -sdk "$sdk" -target "$target" \
+            external-skills/impeccable/tests/oracle/workspaces/ctx-native-ios/Sources/App.swift
