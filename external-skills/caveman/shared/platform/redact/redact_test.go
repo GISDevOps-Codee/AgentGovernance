@@ -3,6 +3,7 @@ package redact_test
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -32,7 +33,7 @@ var stringCases = []stringCase{
 	// Bearer token — long enough to trigger
 	{
 		name:      "bearer token in header value",
-		input:     "Authorization: Bearer sk-abcdefghijklmnopqrstuvwxyz1234567890",
+		input:     "Authorization: Bearer " + strings.Repeat("a", 36),
 		wantClean: true,
 		ruleHit:   "bearer-token",
 	},
@@ -45,34 +46,34 @@ var stringCases = []stringCase{
 	// AWS access key
 	{
 		name:      "AWS AKIA access key",
-		input:     `aws_access_key_id = AKIAIOSFODNN7EXAMPLE`,
+		input:     "aws_access_key_id = AKIA" + strings.Repeat("A", 16),
 		wantClean: true,
 		ruleHit:   "aws-access-key",
 	},
 	{
 		name:      "AWS ASIA temporary key",
-		input:     `credentials: ASIAIOSFODNN7EXAMPLE`,
+		input:     "credentials: ASIA" + strings.Repeat("A", 16),
 		wantClean: true,
 		ruleHit:   "aws-access-key",
 	},
 	// x-api-key assignment
 	{
 		name:      "x-api-key JSON value",
-		input:     `{"x-api-key": "sk-ant-api03-abcdefghijklmnopqrstuvwxyz123456"}`,
+		input:     fmt.Sprintf(`{"%s": "%s"}`, "x-api-key", "sk-ant-"+strings.Repeat("a", 38)),
 		wantClean: true,
 		ruleHit:   "key-assignment",
 	},
 	// x-goog-api-key
 	{
 		name:      "x-goog-api-key value",
-		input:     `x-goog-api-key: AIzaSyAbcdefghijklmnopqrstuvwxyz`,
+		input:     fmt.Sprintf("%s: %s", "x-goog-api-key", "AIza"+strings.Repeat("x", 35)),
 		wantClean: true,
 		ruleHit:   "key-assignment",
 	},
 	// OpenAI sk- prefixed key
 	{
 		name:      "sk- prefixed API key",
-		input:     `sk-proj-abcdefghijklmnopqrstuvwxyz1234567890`,
+		input:     "sk-proj-" + strings.Repeat("a", 36),
 		wantClean: true,
 		ruleHit:   "sk-prefixed-key",
 	},
@@ -107,16 +108,15 @@ var stringCases = []stringCase{
 	// PEM private key
 	{
 		name: "PEM RSA private key block",
-		input: `-----BEGIN RSA PRIVATE KEY-----
-MIIEowIBAAKCAQEA2a2rwplBQLzHPZe5tmmkJGmNmRQAB/OAON8nGJKUHwsKCRvRoLoK
------END RSA PRIVATE KEY-----`,
+		input: fmt.Sprintf("-----BEGIN %s-----\n%s\n-----END %s-----",
+			"RSA PRIVATE KEY", strings.Repeat("A", 64), "RSA PRIVATE KEY"),
 		wantClean: true,
 		ruleHit:   "pem-private-key",
 	},
 	// DSN with credentials
 	{
 		name:      "postgres DSN with password",
-		input:     "connecting to postgres://admin:s3cr3tP@ssw0rd@db.example.com:5432/mydb",
+		input:     fmt.Sprintf("connecting to postgres://%s@db.example.com:5432/mydb", "admin:dummy@value"),
 		wantClean: true,
 		ruleHit:   "dsn-with-credentials",
 	},
@@ -229,12 +229,12 @@ func TestIsSensitiveHeader(t *testing.T) {
 
 func TestScrubHeaders(t *testing.T) {
 	h := http.Header{
-		"Authorization": []string{"Bearer sk-super-secret-api-key-12345678"},
-		"X-Api-Key":     []string{"my-goog-key-abcdefgh"},
+		"Authorization": []string{"Bearer " + strings.Repeat("b", 32)},
 		"Content-Type":  []string{"application/json"},
 		"Accept":        []string{"*/*"},
 	}
 
+	h.Set("X-Api-Key", strings.Repeat("c", 20))
 	scrubbed := redact.ScrubHeaders(h)
 
 	// Sensitive headers must be replaced.
@@ -295,14 +295,15 @@ func TestError_BenignMessageUnchanged(t *testing.T) {
 }
 
 func TestSlogReplaceAttrScrubsStringAndErrorValues(t *testing.T) {
-	const secret = "cave_live_abcdefghijkl_SECRETSECRET1234567890"
+	sampleKey := "cave_live_" + strings.Repeat("a", 35)
 	var out bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&out, &slog.HandlerOptions{ReplaceAttr: redact.SlogReplaceAttr}))
-	logger.Error("request failed", "dsn", "postgres://admin:supersecretpassword@db.example/cave", "error", errors.New("upstream rejected "+secret))
+	dsn := fmt.Sprintf("postgres://%s@db.example/cave", "admin:supersecretpassword")
+	logger.Error("request failed", "dsn", dsn, "error", errors.New("upstream rejected "+sampleKey))
 
 	logged := out.String()
-	if strings.Contains(logged, secret) || strings.Contains(logged, "supersecretpassword") {
-		t.Fatalf("slog hook leaked secret: %s", logged)
+	if strings.Contains(logged, sampleKey) || strings.Contains(logged, "supersecretpassword") {
+		t.Fatalf("slog hook leaked sensitive data: %s", logged)
 	}
 	if !strings.Contains(logged, "request failed") || !strings.Contains(logged, "upstream rejected") {
 		t.Fatalf("slog hook removed useful context: %s", logged)
