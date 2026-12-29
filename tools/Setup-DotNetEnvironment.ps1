@@ -3,27 +3,11 @@
     Idempotent, unattended-ready .NET 11 SDK and developer tooling setup script for workstations and VMs.
 
 .DESCRIPTION
-    Recovered and modernized from the pre-migration TAPS.PricingCalculation environment setup script
-    (commit f2cc397055eddc0e620b0958188f632419f2c7d8, Src/Backend/PricingCalculation/tools/scripts/ensure-python-runtime.ps1).
-    All legacy Python/pip/wheel/appsettings bootstrap steps have been removed in favor of pure .NET SDK
-    and opt-in .NET developer tooling provisioning.
-
-    By default (-Channel '11.0' -Quality 'GA' -Scope 'Auto'):
-      - Checks existing `dotnet --list-sdks` installations first and skips download if a matching .NET 11 SDK is present.
-      - Auto-selects Machine scope ($env:ProgramFiles\dotnet) when elevated as Administrator/root, or User scope
-        (%LOCALAPPDATA%\Microsoft\dotnet on Windows, ~/.dotnet on Linux/macOS) when non-elevated.
-      - Configures TLS 1.2+, downloads Microsoft's official dotnet-install script cleanly, installs the target SDK,
-        and updates DOTNET_ROOT and PATH for both the current session and persistent User/Machine environment.
-      - Verifies installation at completion with `dotnet --list-sdks` and `dotnet --info`.
+    Uses an existing matching SDK when possible. New downloads require trusted SHA-256
+    pins. See tools/README.md for opt-in persistent settings and installer verification.
 
 .EXAMPLE
-    . .\tools\Setup-DotNetEnvironment.ps1
-
-.EXAMPLE
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Setup-DotNetEnvironment.ps1 -SdkVersion 11.0.100 -NonInteractive
-
-.EXAMPLE
-    . .\tools\Setup-DotNetEnvironment.ps1 -Channel 11.0 -InstallCredProvider -TrustDevCert
+    . .\tools\Setup-DotNetEnvironment.ps1 -SdkVersion 11.0.100 -SdkInstallerSha256 $approvedDigest
 #>
 [CmdletBinding()]
 param(
@@ -43,7 +27,12 @@ param(
 
     [Parameter()]
     [ValidateSet('Auto', 'User', 'Machine')]
-    [string]$Scope = 'Auto',
+    [string]$Scope = 'User',
+
+    [string]$SdkInstallerSha256 = '',
+    [string]$CredentialInstallerSha256 = '',
+    [switch]$PersistEnvironment,
+    [switch]$UpdateProfiles,
 
     [Parameter()]
     [string]$InstallDir = '',
@@ -155,9 +144,6 @@ function Invoke-CheckedCommand {
     if ($FilePath.EndsWith('.ps1', [System.StringComparison]::OrdinalIgnoreCase)) {
         $psHost = Get-PowerShellHostExecutable
         $psArgs = @('-NoProfile')
-        if ($isWindowsPlatform) {
-            $psArgs += @('-ExecutionPolicy', 'Bypass')
-        }
         if ($isUnattended) {
             $psArgs += '-NonInteractive'
         }
@@ -182,9 +168,13 @@ function Save-RemoteFile {
     param(
         [Parameter(Mandatory = $true)][string]$Uri,
         [Parameter(Mandatory = $true)][string]$DestinationPath,
+        [string]$ExpectedSha256,
         [int]$MaxAttempts = 3
     )
 
+    if ($ExpectedSha256 -notmatch '\A[0-9a-fA-F]{64}\z') {
+        throw 'A trusted SHA-256 pin is required before downloading an installer. See tools/README.md.'
+    }
     Enable-ModernTls
     $previousProgress = $ProgressPreference
     $ProgressPreference = 'SilentlyContinue'
@@ -201,7 +191,7 @@ function Save-RemoteFile {
         for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
             try {
                 Invoke-WebRequest @requestParams | Out-Null
-                return
+                break
             }
             catch {
                 if ($attempt -ge $MaxAttempts) {
@@ -213,6 +203,10 @@ function Save-RemoteFile {
     }
     finally {
         $ProgressPreference = $previousProgress
+    }
+    $actual = (Get-FileHash -LiteralPath $DestinationPath -Algorithm SHA256 -ErrorAction Stop).Hash
+    if ($actual -ne $ExpectedSha256) {
+        throw 'Installer SHA-256 mismatch. Refusing execution.'
     }
 }
 
@@ -449,7 +443,7 @@ function Sync-ShellStartupProfiles {
         [Parameter(Mandatory = $true)][ValidateSet('User', 'Machine')][string]$TargetScope
     )
 
-    if ($SkipProfileUpdate.IsPresent) {
+    if (-not $UpdateProfiles.IsPresent -or $SkipProfileUpdate.IsPresent) {
         return
     }
 
@@ -498,20 +492,6 @@ function Sync-ShellStartupProfiles {
                 if (Update-MarkedProfileBlock -FilePath $profilePath -RemoveOnly) {
                     Write-Host "Removed superseded PowerShell startup PATH override from '$profilePath'."
                 }
-            }
-        }
-
-        if ($needsShadowOverride) {
-            try {
-                $currentUserPolicy = Get-ExecutionPolicy -Scope CurrentUser -ErrorAction SilentlyContinue
-                $effectivePolicy = Get-ExecutionPolicy -ErrorAction SilentlyContinue
-                if ($currentUserPolicy -in @('Undefined', 'Restricted') -and $effectivePolicy -eq 'Restricted') {
-                    Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force -ErrorAction Stop
-                    Write-Host 'Set CurrentUser PowerShell ExecutionPolicy to RemoteSigned so startup profile can load.'
-                }
-            }
-            catch {
-                # Group Policy may manage ExecutionPolicy centrally; registry PATH and DOTNET_ROOT remain active.
             }
         }
 
@@ -783,7 +763,7 @@ function Resolve-InstallScopeAndDirectory {
         'Auto' { if ($elevated) { 'Machine' } else { 'User' } }
         'Machine' {
             if (-not $elevated) {
-                throw "Scope 'Machine' requires an elevated Administrator/root session. Re-run from an elevated shell or pass '-Scope User' (or default '-Scope Auto')."
+                throw "Scope 'Machine' requires an elevated Administrator/root session. Re-run from an elevated shell or pass '-Scope User'."
             }
             'Machine'
         }
@@ -998,7 +978,7 @@ function Install-DotNetSdkTarget {
 
     Write-Step "Installing $($TargetSpec.DisplayLabel) into '$targetDir' (scope: $($LocationInfo.EffectiveScope))"
     try {
-        Save-RemoteFile -Uri $installerUrl -DestinationPath $tempInstaller
+        Save-RemoteFile -Uri $installerUrl -DestinationPath $tempInstaller -ExpectedSha256 $SdkInstallerSha256
 
         if ($isWindowsPlatform) {
             $installArgs = @('-InstallDir', $targetDir, '-NoPath')
@@ -1087,7 +1067,7 @@ function Ensure-NuGetCredentialProvider {
         Write-Step 'Installing Azure Artifacts Credential Provider per-user (POSIX)'
         $tempCredScript = Join-Path ([System.IO.Path]::GetTempPath()) "installcredprovider-$([guid]::NewGuid().ToString('N')).sh"
         try {
-            Save-RemoteFile -Uri 'https://aka.ms/install-artifacts-credprovider.sh' -DestinationPath $tempCredScript
+            Save-RemoteFile -Uri 'https://aka.ms/install-artifacts-credprovider.sh' -DestinationPath $tempCredScript -ExpectedSha256 $CredentialInstallerSha256
             Invoke-CheckedCommand -FilePath $tempCredScript -Arguments @() -FailureMessage 'Failed to install Azure Artifacts Credential Provider.'
         }
         finally {
@@ -1101,7 +1081,7 @@ function Ensure-NuGetCredentialProvider {
     Write-Step 'Installing Azure Artifacts Credential Provider per-user'
     $tempCredPs1 = Join-Path ([System.IO.Path]::GetTempPath()) "installcredprovider-$([guid]::NewGuid().ToString('N')).ps1"
     try {
-        Save-RemoteFile -Uri 'https://aka.ms/install-artifacts-credprovider.ps1' -DestinationPath $tempCredPs1
+        Save-RemoteFile -Uri 'https://aka.ms/install-artifacts-credprovider.ps1' -DestinationPath $tempCredPs1 -ExpectedSha256 $CredentialInstallerSha256
         Invoke-CheckedCommand -FilePath $tempCredPs1 -Arguments @() -FailureMessage 'Failed to install Azure Artifacts Credential Provider.'
     }
     finally {
@@ -1139,6 +1119,9 @@ function Ensure-DevelopmentCertificate {
 $env:DOTNET_NOLOGO = '1'
 $env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = '1'
 
+if ($UpdateProfiles -and (-not $PersistEnvironment -or $SkipProfileUpdate)) {
+    throw 'Use -UpdateProfiles only with -PersistEnvironment and without -SkipProfileUpdate.'
+}
 Write-Step 'Evaluating .NET SDK environment'
 $targetSpec = Resolve-TargetSpecification
 $locationInfo = Resolve-InstallScopeAndDirectory
@@ -1177,7 +1160,9 @@ if (-not [string]::IsNullOrWhiteSpace($userDotNetToolsDir)) {
     Append-ProcessPathIfMissing -DirectoryPath $userDotNetToolsDir
 }
 Prepend-ProcessPath -DirectoryPath $effectiveDotNetRoot
-Ensure-PersistentDotNetEnvironment -DotNetRootDir $effectiveDotNetRoot -ArchVarName $archRootVarName -UserToolsDir $userDotNetToolsDir -TargetScope $locationInfo.EffectiveScope
+if ($PersistEnvironment) {
+    Ensure-PersistentDotNetEnvironment -DotNetRootDir $effectiveDotNetRoot -ArchVarName $archRootVarName -UserToolsDir $userDotNetToolsDir -TargetScope $locationInfo.EffectiveScope
+}
 
 Ensure-DotNetWorkloads -DotNetExecutable $effectiveDotNetExe -WorkloadIds $Workloads
 Ensure-NuGetCredentialProvider
@@ -1199,5 +1184,5 @@ Write-Step 'Verifying .NET host environment (dotnet --info)'
 Invoke-CheckedCommand -FilePath 'dotnet' -Arguments @('--info') -FailureMessage 'dotnet --info verification failed.'
 
 Write-Host "`n.NET environment setup completed successfully (SDK $($resolvedSdk.VersionText) discoverable at '$discoveredPath')."
-Write-Host "Tip: Open a new terminal (or dot-source '. .\tools\Setup-DotNetEnvironment.ps1') if you ran this script via a child 'powershell -File' command."
+Write-Host "Dot-source this script to use process settings in the calling shell."
 }
