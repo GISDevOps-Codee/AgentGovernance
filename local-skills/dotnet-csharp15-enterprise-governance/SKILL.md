@@ -24,7 +24,7 @@ Before modifying or generating code in a `.NET` project under full governance (`
 
 1. **SDK & Target Framework Alignment**:
    - Inspect `global.json`, `Directory.Build.props`, and the target `.csproj`.
-   - When CLI execution is approved, verify that a `.NET 11` SDK (`11.0.*`) is installed via `dotnet --list-sdks`; if the `.NET 11` SDK is missing on the local machine or VM, offer to run [AgentGovernance/tools/Setup-DotNetEnvironment.ps1](../../tools/Setup-DotNetEnvironment.ps1) (`powershell -NoProfile -ExecutionPolicy Bypass -File <AgentGovernance>/tools/Setup-DotNetEnvironment.ps1`) and re-verify before building or migrating.
+   - When CLI execution is approved, verify that a `.NET 11` SDK (`11.0.*`) is installed via `dotnet --list-sdks`; if the `.NET 11` SDK is missing on the local machine or VM, offer to run [AgentGovernance/tools/Setup-DotNetEnvironment.ps1](../../tools/Setup-DotNetEnvironment.ps1) (`powershell -NoProfile -File <AgentGovernance>/tools/Setup-DotNetEnvironment.ps1 -SdkInstallerSha256 <approved-script-sha256>`) and re-verify before building or migrating.
    - Confirm `<TargetFramework>net11.0</TargetFramework>` (or `<TargetFrameworks>` including `net11.0`) and default C# 15 language selection (`<LangVersion>15.0</LangVersion>` or implicit `net11.0` default).
    - Never enable `<LangVersion>preview</LangVersion>` or preview memory-safety switches (`<Features>updated-memory-safety-rules</Features>`) in production application projects unless explicitly requested.
    - If the target project currently targets `net10.0` or earlier, do **not** silently retarget it; report the current TFM and ask whether to run a migration or keep edits compatible with the declared TFM.
