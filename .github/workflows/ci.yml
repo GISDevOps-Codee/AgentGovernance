@@ -42,7 +42,8 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Run full test suite (${{ matrix.mode }} mode)
-        run: npm test
+        # Avoid competing PowerShell startups across the sync and AST test files.
+        run: node --test --test-concurrency=1 tests/*.test.mjs
 
       - name: Run unified security readiness check
         if: matrix.node == '20' && matrix.mode == 'standard'
