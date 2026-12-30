@@ -1,0 +1,35 @@
+name: Release candidate check
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify source archive and checksums
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and independently verify a disposable candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/candidate"
+          build=(python3 scripts/prepare-release.py)
+          if "${build[@]}" ../invalid "$out"; then exit 1; fi
+          "${build[@]}" v0.0.0-rc.1 "$out"
+          if "${build[@]}" v0.0.0-rc.1 "$out"; then exit 1; fi
+          cd "$out"
+          test "$(cat COMMIT)" = "$GITHUB_SHA"
+          sha256sum --check --strict SHA256SUMS
+          unzip -tq AgentGovernance-v0.0.0-rc.1.zip
+          echo tampered >> COMMIT
+          if sha256sum --check --status SHA256SUMS; then exit 1; fi
