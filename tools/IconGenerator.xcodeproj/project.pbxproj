@@ -24,7 +24,7 @@
 		};
 		FC0000000000000000000003 = {
 			isa = PBXGroup;
-			children = (FC0000000000000000000007, FC0000000000000000000004);
+			children = (FC0000000000000000000007, FC000000000000000000000E, FC0000000000000000000004);
 			sourceTree = "<group>";
 		};
 		FC0000000000000000000004 = {
@@ -36,7 +36,7 @@
 		FC0000000000000000000005 = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = FC0000000000000000000009;
-			buildPhases = (FC000000000000000000000A);
+			buildPhases = (FC000000000000000000000D, FC000000000000000000000A);
 			buildRules = ();
 			dependencies = ();
 			name = IconGenerator;
@@ -85,7 +85,24 @@
 		};
 		FC000000000000000000000C = {
 			isa = PBXBuildFile;
-			fileRef = FC0000000000000000000007;
+			fileRef = FC000000000000000000000E;
+		};
+		FC000000000000000000000D = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(SRCROOT)/../external-skills/ecc/skills/ios-icon-gen/scripts/generate_icons.swift");
+			name = "Stage Swift script as command-line entry point";
+			outputPaths = ("$(DERIVED_FILE_DIR)/main.swift");
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "cp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"";
+		};
+		FC000000000000000000000E = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = main.swift;
+			sourceTree = DERIVED_FILE_DIR;
 		};
 	};
 	rootObject = FC0000000000000000000001;
