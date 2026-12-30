@@ -17,7 +17,7 @@ class DataProcessor: BaseProcessor, Processor {
     private var items: [String] = []
     var current: Result<DataProcessor> = Result<DataProcessor>()
 
-    init() {}
+    override init() {}
 
     deinit {}
 
