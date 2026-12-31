@@ -23,3 +23,11 @@ Use a disposable Impeccable project, a temporary home directory and synthetic da
 | QA-06 | AC-04 | P1 | 1. Load a page referencing the second local origin. 2. Record only whether authentication is present at each origin. | Authentication stays on the original origin. | Not run |
 
 Record the tested build, pass or fail, evidence and defect ID per case. Run the common, context and browser Rust library suites and the repository tests. Verify the next main CodeQL results separately. Require all P1 cases before production sign-off. Delete temporary fixtures and stop test servers after testing. Revert the code change if compatibility fails. No ledger migration is required.
+
+## AC-03 follow-up for the shared salt check
+
+Run `cargo test --locked -p impeccable-common --features seed --lib` from `external-skills/impeccable`. Confirm that the eligibility test rejects the empty string and the reserved local namespace, accepts a generated salt and that both locators agree when no salt is available.
+
+QA-07 (P1, manual, not run). In a disposable project with no ledger, compare both locators using an absent primary, an empty primary and the reserved local namespace. Include invalid entries in the list of previously kept salts. All three cases must yield the same local path with no reference. Repeat with a newly generated salt and verify a reference is returned. Remove the project after testing.
+
+The common library suite passed locally. A separate temporary integration test passed the locator checks above. Verify the Rust scan on the merged commit and inspect the alert status before recording closure.
