@@ -47,7 +47,7 @@ struct Result<T> {
 }
 
 struct DataProcessor {
-    current: Result<DataProcessor>,
+    current: Result<Box<DataProcessor>>,
 }
 
 impl Processor for DataProcessor {

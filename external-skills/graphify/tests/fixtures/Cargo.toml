@@ -1,0 +1,8 @@
+[package]
+name = "graphify-rust-sample"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "sample.rs"
