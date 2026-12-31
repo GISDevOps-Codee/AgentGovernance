@@ -2,7 +2,7 @@
 //! binary's `capture-server <registered-project> <ready-file>`, a host-generated
 //! capability, and a client configured only through the port and capability.
 use impeccable::capture_service::RemoteEntryRenderer;
-use impeccable_comp_verbs::asset_capture::capture_sha256;
+use impeccable_common::seed::random_hex32;
 use serde_json::Value;
 use std::{
     collections::HashMap,
@@ -30,7 +30,7 @@ impl CaptureService {
         let dir = std::env::temp_dir().join(format!("capture-service-{nonce}"));
         std::fs::create_dir_all(&dir).unwrap();
         let ready = dir.join("ready.json");
-        let key = capture_sha256(nonce.as_bytes());
+        let key = format!("{}{}", random_hex32().expect("OS randomness"), random_hex32().expect("OS randomness"));
         let mut command = Command::new(env!("CARGO_BIN_EXE_impeccable"));
         command
             .arg("capture-server")
@@ -95,9 +95,8 @@ impl CaptureService {
         .unwrap();
         stream.write_all(&body).unwrap();
         let mut bytes = Vec::new();
-        stream.read_to_end(&mut bytes).unwrap();
-        let split = bytes.windows(4).position(|w| w == b"\r\n\r\n").expect("HTTP response");
-        serde_json::from_slice(&bytes[split + 4..]).unwrap()
+        stream.take((MAX_RESPONSE + 1) as u64).read_to_end(&mut bytes).unwrap();
+        audit_response(&bytes).expect("invalid capture audit response")
     }
 }
 impl Drop for CaptureService {
@@ -106,4 +105,53 @@ impl Drop for CaptureService {
         let _ = self.child.wait();
         let _ = std::fs::remove_dir_all(&self.dir);
     }
+}
+
+// Only the audit operation uses this test client. Match the server's JSON
+// envelope and only expose evidence paths to the test.
+const MAX_RESPONSE: usize = 64 * 1024 * 1024 + 8192;
+
+fn audit_response(bytes: &[u8]) -> Option<Value> {
+    if bytes.len() > MAX_RESPONSE {
+        return None;
+    }
+    let split = bytes.windows(4).position(|w| w == b"\r\n\r\n").filter(|n| *n < 8192)?;
+    let header = std::str::from_utf8(&bytes[..split]).ok()?;
+    let body = &bytes[split + 4..];
+    if body.len() > 64 * 1024 * 1024 || header != format!(
+        "HTTP/1.1 200 Result\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close",
+        body.len()
+    ) {
+        return None;
+    }
+    let object: serde_json::Map<String, Value> = serde_json::from_slice(body).ok()?;
+    if !object.get("ok")?.as_bool()? {
+        return None;
+    }
+    let entries = object.get("savedEvidence")?.as_array()?;
+    if entries.len() > 4096 {
+        return None;
+    }
+    let mut saved = Vec::new();
+    for entry in entries {
+        let path = entry.get("path")?.as_str()?;
+        if path.is_empty() || path.len() > 4096 || path.chars().any(char::is_control) {
+            return None;
+        }
+        saved.push(serde_json::json!({"path": path}));
+    }
+    Some(serde_json::json!({"ok": true, "savedEvidence": saved}))
+}
+
+#[test]
+fn audit_response_requires_a_bounded_success_envelope() {
+    let frame = |s: &str| format!(
+        "HTTP/1.1 200 Result\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        s.len(), s
+    );
+    let good = frame(r#"{"ok":true,"savedEvidence":[{"path":"receipt.json"}]}"#);
+    assert!(audit_response(good.as_bytes()).is_some());
+    assert!(audit_response(&good.as_bytes()[..good.len()-1]).is_none());
+    assert!(audit_response(frame(r#"{"ok":false,"savedEvidence":[]}"#).as_bytes()).is_none());
+    assert!(audit_response(frame(r#"{"ok":true,"savedEvidence":[{}]}"#).as_bytes()).is_none());
 }

@@ -3121,10 +3121,11 @@ mod transparency_guidance_tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let (io, _) = Io::captured("", dir.clone(), Default::default());
-        let (pinned, _) = Io::captured("", dir.clone(), [("IMPECCABLE_SEED_SALT".to_string(), "test-salt".to_string())].into_iter().collect());
+        let test_salt = impeccable_common::seed::random_hex32().expect("test salt");
+        let (pinned, _) = Io::captured("", dir.clone(), [("IMPECCABLE_SEED_SALT".to_string(), test_salt.clone())].into_iter().collect());
         assert_eq!(seed_reference(&pinned, "seed:0123456789abcdef"), "seed:0123456789abcdef");
         let r = seed_reference(&pinned, "3f9a1c2e");
-        assert_eq!(r, impeccable_common::seed::reference("test-salt", "3f9a1c2e"), "the reference concept-seed prints");
+        assert_eq!(r, impeccable_common::seed::reference(&test_salt, "3f9a1c2e"), "the reference concept-seed prints");
         assert_eq!(seed_reference(&pinned, "none"), "none");
         // No salt on this machine: a raw key is recorded as no seed, never as an unsalted hash.
         let bad_home = dir.join("bad-home");

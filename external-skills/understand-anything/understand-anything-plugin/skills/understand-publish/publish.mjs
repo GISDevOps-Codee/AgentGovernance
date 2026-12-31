@@ -48,7 +48,7 @@ function readCreds() {
 
 function saveCreds(all) {
   mkdirSync(credDir, { recursive: true });
-  writeFileSync(credFile, JSON.stringify(all, null, 2));
+  writeFileSync(credFile, JSON.stringify(all, null, 2), { mode: 0o600 });
   try {
     chmodSync(credFile, 0o600);
   } catch {
@@ -72,12 +72,41 @@ async function api(path, init = {}, token) {
   return { status: res.status, ok: res.ok, body };
 }
 
+// Keep the persisted session shape stable and never store a malformed
+// response or copy unrelated account fields into the credentials file.
+function checkedSession(token, login) {
+  if (typeof token !== "string" || !/^[!-~]+$/.test(token)) {
+    throw new Error("Invalid session returned by the login service.");
+  }
+  if (typeof login !== "string" || !login || /[\x00-\x1f\x7f-\x9f]/.test(login)) {
+    throw new Error("Invalid login name.");
+  }
+  return { token, login };
+}
+
 async function deviceLogin() {
   const start = await api("/api/v1/device/code", { method: "POST" });
   if (!start.ok) throw new Error(`Could not start sign-in (${start.status}): ${start.body.message || start.body.error}`);
   const { device_code, user_code, verification_uri, verification_uri_complete, interval, expires_in } = start.body;
-  console.log(`\nTo connect this device, open:\n\n  ${verification_uri_complete}\n\nand confirm the code ${user_code} (also accepted at ${verification_uri}).\n`);
-  tryOpen(verification_uri_complete);
+  // Display the login instructions without launching an OS command.
+  const deviceLink = (value) => {
+    if (typeof value !== "string" || /[\x00-\x1f\x7f-\x9f]/.test(value)) {
+      throw new Error("Invalid verification link.");
+    }
+    const link = new URL(value, server);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(link.hostname);
+    if (link.origin !== new URL(server).origin || link.username || link.password ||
+        !(link.protocol === "https:" || (local && link.protocol === "http:"))) {
+      throw new Error("Unexpected verification origin.");
+    }
+    return link.href;
+  };
+  if (typeof user_code !== "string" || !/^[ -~]{1,128}$/.test(user_code)) {
+    throw new Error("Invalid device code.");
+  }
+  const verification = deviceLink(verification_uri);
+  const complete = deviceLink(verification_uri_complete ?? verification);
+  console.log(`\nTo connect this device, open:\n\n  ${complete}\n\nand confirm the code ${user_code} (also accepted at ${verification}).\n`);
   const deadline = Date.now() + expires_in * 1000;
   while (Date.now() < deadline) {
     await sleep((interval || 3) * 1000);
@@ -88,10 +117,11 @@ async function deviceLogin() {
     });
     if (r.ok && r.body.access_token) {
       const all = readCreds();
-      all[server] = { token: r.body.access_token, login: r.body.login };
+      const session = checkedSession(r.body.access_token, r.body.login);
+      all[server] = session;
       saveCreds(all);
       console.log(`Signed in as ${r.body.login}.`);
-      return r.body.access_token;
+      return session;
     }
     if (r.body.error !== "authorization_pending") throw new Error(`Sign-in failed: ${r.body.error || r.status}`);
   }
@@ -103,17 +133,6 @@ function safeHost() {
     return execFileSync("hostname", { encoding: "utf8" }).trim().slice(0, 40) || "this computer";
   } catch {
     return "this computer";
-  }
-}
-
-function tryOpen(url) {
-  if (process.env.CI || !process.stdout.isTTY) return;
-  const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "cmd" : "xdg-open";
-  const argv = process.platform === "win32" ? ["/c", "start", "", url] : [url];
-  try {
-    execFileSync(cmd, argv, { stdio: "ignore", timeout: 3000 });
-  } catch {
-    // No browser available; the link is already printed.
   }
 }
 
@@ -168,17 +187,19 @@ Environment: UA_CLOUD_TOKEN (API token, e.g. in CI), UA_CLOUD_URL (self-hosted s
     );
     return;
   }
-  let token = process.env.UA_CLOUD_TOKEN || readCreds()[server]?.token;
-  if (args.flags.has("login") || !token) {
-    if (process.env.CI && !token) throw new Error("UA_CLOUD_TOKEN is not set. Create a token at " + server + "/app/tokens");
-    token = await deviceLogin();
+  const configured = process.env.UA_CLOUD_TOKEN;
+  let session = configured ? checkedSession(configured, "CI") : readCreds()[server];
+  if (args.flags.has("login") || !session?.token) {
+    if (process.env.CI && !session?.token) throw new Error("UA_CLOUD_TOKEN is not set. Create a token at " + server + "/app/tokens");
+    session = await deviceLogin();
     if (args.flags.has("login")) return;
   }
-  let me = await api("/api/v1/me", {}, token);
-  if (me.status === 401 && !process.env.UA_CLOUD_TOKEN) {
-    token = await deviceLogin();
-    me = await api("/api/v1/me", {}, token);
+  let me = await api("/api/v1/me", {}, session.token);
+  if (me.status === 401 && !configured) {
+    session = await deviceLogin();
+    me = await api("/api/v1/me", {}, session.token);
   }
+  const { token } = session;
   if (!me.ok) throw new Error(`Could not reach Understand Anything Cloud (${me.status}): ${me.body.message || me.body.error}`);
   if (args.flags.has("whoami")) {
     console.log(`Signed in as ${me.body.login} at ${server}`);

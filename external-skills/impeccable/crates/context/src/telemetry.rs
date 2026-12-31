@@ -1218,11 +1218,13 @@ mod tests {
         std::fs::create_dir_all(format!("{}/.impeccable", home)).unwrap();
         std::fs::write(format!("{}/.impeccable/seed-salt", home), "corrupt").unwrap();
         let l = Ledger::new(&env(&[("HOME", home.as_str()), ("USERPROFILE", home.as_str())]), &cwd);
-        assert_eq!(l.reference("k1"), None);
-        assert_eq!(l.resolve(&impeccable_common::seed::reference("", "k1")), Err(impeccable_common::seed::reference("", "k1")), "an unsalted hash resolves to nothing");
-        // Telemetry rounds still work by key.
-        l.record_round("k1", &round(0, &["a"]));
-        assert!(l.round("k1", Some(0)).is_some());
+        let key = impeccable_common::seed::new_key();
+        assert_eq!(l.reference(&key), None);
+        // Exercise a real unsalted legacy reference. It must never resolve.
+        let legacy = impeccable_common::seed::reference("", &key);
+        assert_eq!(l.resolve(&legacy), Err(legacy.clone()), "an unsalted hash resolves to nothing");
+        l.record_round(&key, &round(0, &["a"]));
+        assert!(l.round(&key, Some(0)).is_some());
     }
 
     #[test]
