@@ -36,6 +36,7 @@ libc = "0.2"
 toml_edit = "0.22"
 
 [dev-dependencies]
+serde = { workspace = true }
 impeccable-account = { workspace = true, features = ["test-release-keys"] }
 regex = { workspace = true }
 ring = "0.17.14"
