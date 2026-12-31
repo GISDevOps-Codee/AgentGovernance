@@ -70,6 +70,34 @@ async function waitForPort(port, timeoutMs = 8_000) {
   throw new Error(`port ${port} did not become ready`);
 }
 
+// The proxy finishes accounting asynchronously after the provider responds.
+// Each all() starts a fresh SQLite read so the last committed batch is visible.
+async function readRecordedRequests(statement, expected, timeoutMs = 5_000) {
+  const deadline = performance.now() + timeoutMs;
+  let rows = statement.all();
+  while (rows.length < expected && performance.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    rows = statement.all();
+  }
+  return rows;
+}
+
+test("request accounting waits for a pending commit without hiding missing or extra rows", async () => {
+  const db = new DatabaseSync(":memory:");
+  try {
+    db.exec("CREATE TABLE requests (id INTEGER PRIMARY KEY)");
+    const statement = db.prepare("SELECT id FROM requests ORDER BY id");
+    assert.equal((await readRecordedRequests(statement, 1, 0)).length, 0);
+    const pending = readRecordedRequests(statement, 1);
+    queueMicrotask(() => db.exec("INSERT INTO requests VALUES (1)"));
+    assert.equal((await pending).length, 1);
+    db.exec("INSERT INTO requests VALUES (2)");
+    assert.equal((await readRecordedRequests(statement, 1)).length, 2);
+  } finally {
+    db.close();
+  }
+});
+
 function waitForExit(child, timeoutMs) {
   return new Promise((resolve) => {
     if (child.exitCode !== null || child.signalCode !== null) return resolve(true);
@@ -524,11 +552,12 @@ test("every shipped profile's selected supported transport preserves recovery th
     const db = new DatabaseSync(join(caveHome, "caveman.db"), { readOnly: true });
     const ccr = new DatabaseSync(join(caveHome, "ccr.db"), { readOnly: true });
     try {
-      const rows = db.prepare(`
+      const statement = db.prepare(`
         SELECT agent_slug, compression_tokens_before, compression_tokens_after, recovery_handle,
                raw_request_sha256, transformed_request_sha256, savings_usd
         FROM requests ORDER BY id
-      `).all();
+      `);
+      const rows = await readRecordedRequests(statement, expectedProfiles.length);
       assert.equal(rows.length, expectedProfiles.length);
       assert.deepEqual(rows.map((row) => row.agent_slug), expectedProfiles);
       for (const row of rows) {
