@@ -82,7 +82,7 @@ impl CaptureService {
         RemoteEntryRenderer::from_env(&env).unwrap().expect("service configured")
     }
     /// A host request (the audit endpoint is the host adapter's, not the client's).
-    pub fn post(&self, route: &str, body: &Value) -> Value {
+    pub fn assert_post(&self, route: &str, body: &Value, expected: &Value) {
         let body = serde_json::to_vec(body).unwrap();
         let mut stream = TcpStream::connect(("127.0.0.1", self.port)).unwrap();
         stream.set_read_timeout(Some(Duration::from_secs(150))).unwrap();
@@ -94,9 +94,7 @@ impl CaptureService {
         )
         .unwrap();
         stream.write_all(&body).unwrap();
-        let mut bytes = Vec::new();
-        stream.take((MAX_RESPONSE + 1) as u64).read_to_end(&mut bytes).unwrap();
-        audit_response(&bytes).expect("invalid capture audit response")
+        assert!(matches_response(stream, expected), "unexpected capture audit response");
     }
 }
 impl Drop for CaptureService {
@@ -107,116 +105,32 @@ impl Drop for CaptureService {
     }
 }
 
-// Only the audit operation uses this test client. Match the server's JSON
-// envelope and only expose evidence paths to the test.
-const MAX_RESPONSE: usize = 64 * 1024 * 1024 + 8192;
-
-fn audit_response(bytes: &[u8]) -> Option<Value> {
-    if bytes.len() > MAX_RESPONSE {
-        return None;
-    }
-    let split = bytes.windows(4).position(|w| w == b"\r\n\r\n").filter(|n| *n < 8192)?;
-    let header = std::str::from_utf8(&bytes[..split]).ok()?;
-    let body = &bytes[split + 4..];
-    if body.len() > 64 * 1024 * 1024 || header != format!(
-        "HTTP/1.1 200 Result\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close",
+// The fixture knows the complete response. Compare the wire bytes against
+// locally serialized evidence without parsing any network-controlled JSON.
+fn matches_response(reader: impl Read, expected: &Value) -> bool {
+    let body = serde_json::to_vec(expected).unwrap();
+    assert!(body.len() <= 64 * 1024 * 1024);
+    let header = format!(
+        "HTTP/1.1 200 Result\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         body.len()
-    ) {
-        return None;
-    }
-    // Skip unrelated audit data without building a generic JSON tree.
-    if body.iter().find(|b| !b.is_ascii_whitespace()) != Some(&b'{') {
-        return None;
-    }
-    let reply: AuditReply = serde_json::from_slice(body).ok()?;
-    reply.ok.then(|| serde_json::json!({"ok": true, "savedEvidence": reply.saved_evidence}))
-}
-
-#[derive(serde::Deserialize)]
-struct AuditReply {
-    ok: bool,
-    #[serde(rename = "savedEvidence", deserialize_with = "evidence_paths")]
-    saved_evidence: Vec<Value>,
-}
-
-fn evidence_paths<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Vec<Value>, D::Error> {
-    use serde::de::{Error, SeqAccess, Visitor};
-
-    #[derive(serde::Deserialize)]
-    struct Evidence {
-        path: String,
-    }
-
-    // Derived structs also accept positional arrays. Require JSON objects here.
-    struct Object(Evidence);
-    impl<'de> serde::Deserialize<'de> for Object {
-        fn deserialize<T: serde::Deserializer<'de>>(de: T) -> Result<Self, T::Error> {
-            struct Entry;
-            impl<'de> Visitor<'de> for Entry {
-                type Value = Object;
-                fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                    f.write_str("an evidence object")
-                }
-                fn visit_map<M: serde::de::MapAccess<'de>>(self, map: M) -> Result<Object, M::Error> {
-                    <Evidence as serde::Deserialize>::deserialize(serde::de::value::MapAccessDeserializer::new(map)).map(Object)
-                }
-            }
-            de.deserialize_map(Entry)
-        }
-    }
-
-    struct Paths;
-    impl<'de> Visitor<'de> for Paths {
-        type Value = Vec<Value>;
-
-        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str("at most 4096 evidence paths")
-        }
-
-        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
-            let mut saved = Vec::new();
-            while let Some(Object(Evidence { path })) = seq.next_element()? {
-                if saved.len() >= 4096 || path.is_empty() || path.len() > 4096
-                    || path.chars().any(char::is_control)
-                {
-                    return Err(A::Error::custom("invalid evidence list or path"));
-                }
-                saved.push(serde_json::json!({"path": path}));
-            }
-            Ok(saved)
-        }
-    }
-    de.deserialize_seq(Paths)
+    );
+    let mut actual = Vec::new();
+    let limit = (header.len() + body.len() + 1) as u64;
+    reader.take(limit).read_to_end(&mut actual).is_ok()
+        && actual.strip_prefix(header.as_bytes()) == Some(body.as_slice())
 }
 
 #[test]
 fn audit_response_requires_a_bounded_success_envelope() {
-    let frame = |s: &str| format!(
+    let expected = serde_json::json!({"ok":true,"savedEvidence":[]});
+    let body = expected.to_string();
+    let frame = format!(
         "HTTP/1.1 200 Result\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-        s.len(), s
+        body.len(), body
     );
-    let good = frame(r#"{"ok":true,"savedEvidence":[{"path":"receipt.json"}]}"#);
-    assert!(audit_response(good.as_bytes()).is_some());
-    assert!(audit_response(&good.as_bytes()[..good.len()-1]).is_none());
-    assert!(audit_response(frame(r#"{"ok":false,"savedEvidence":[]}"#).as_bytes()).is_none());
-    assert!(audit_response(frame(r#"{"ok":true,"savedEvidence":[{}]}"#).as_bytes()).is_none());
-    for invalid in [
-        r#"[true,[]]"#,
-        r#"{"ok":true,"savedEvidence":[["a"]]}"#,
-        r#"{"ok":false,"ok":true,"savedEvidence":[]}"#,
-        r#"{"ok":true,"savedEvidence":[],"savedEvidence":[]}"#,
-        r#"{"ok":true,"savedEvidence":[{"path":"a","path":"b"}]}"#,
-        r#"{"ok":true,"savedEvidence":[{"path":"a\nb"}]}"#,
-    ] {
-        assert!(audit_response(frame(invalid).as_bytes()).is_none());
-    }
-    let reply = |paths: Vec<Value>| {
-        let data = serde_json::json!({"ok": true, "savedEvidence": paths, "extra": [1, 2]});
-        audit_response(frame(&data.to_string()).as_bytes())
-    };
-    let entry = serde_json::json!({"path": "a", "extra": true});
-    assert!(reply(vec![entry.clone(); 4097]).is_none());
-    let accepted = reply(vec![entry; 4096]).unwrap();
-    assert_eq!(accepted["savedEvidence"][0], serde_json::json!({"path": "a"}));
-    assert!(reply(vec![serde_json::json!({"path": "a".repeat(4097)})]).is_none());
+    assert!(matches_response(frame.as_bytes(), &expected));
+    assert!(!matches_response(&frame.as_bytes()[..frame.len() - 1], &expected));
+    assert!(!matches_response(frame.replace("200 Result", "400 Result").as_bytes(), &expected));
+    assert!(!matches_response(frame.replace("true", "null").as_bytes(), &expected));
+    assert!(!matches_response(frame.as_bytes().chain(std::io::repeat(0)), &expected));
 }
