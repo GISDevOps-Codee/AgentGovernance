@@ -76,8 +76,25 @@ async function deviceLogin() {
   const start = await api("/api/v1/device/code", { method: "POST" });
   if (!start.ok) throw new Error(`Could not start sign-in (${start.status}): ${start.body.message || start.body.error}`);
   const { device_code, user_code, verification_uri, verification_uri_complete, interval, expires_in } = start.body;
-  console.log(`\nTo connect this device, open:\n\n  ${verification_uri_complete}\n\nand confirm the code ${user_code} (also accepted at ${verification_uri}).\n`);
-  tryOpen(verification_uri_complete);
+  // Display the login instructions without launching an OS command.
+  const deviceLink = (value) => {
+    if (typeof value !== "string" || /[\x00-\x1f\x7f-\x9f]/.test(value)) {
+      throw new Error("Invalid verification link.");
+    }
+    const link = new URL(value, server);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(link.hostname);
+    if (link.origin !== new URL(server).origin || link.username || link.password ||
+        !(link.protocol === "https:" || (local && link.protocol === "http:"))) {
+      throw new Error("Unexpected verification origin.");
+    }
+    return link.href;
+  };
+  if (typeof user_code !== "string" || !/^[ -~]{1,128}$/.test(user_code)) {
+    throw new Error("Invalid device code.");
+  }
+  const verification = deviceLink(verification_uri);
+  const complete = deviceLink(verification_uri_complete ?? verification);
+  console.log(`\nTo connect this device, open:\n\n  ${complete}\n\nand confirm the code ${user_code} (also accepted at ${verification}).\n`);
   const deadline = Date.now() + expires_in * 1000;
   while (Date.now() < deadline) {
     await sleep((interval || 3) * 1000);
@@ -103,17 +120,6 @@ function safeHost() {
     return execFileSync("hostname", { encoding: "utf8" }).trim().slice(0, 40) || "this computer";
   } catch {
     return "this computer";
-  }
-}
-
-function tryOpen(url) {
-  if (process.env.CI || !process.stdout.isTTY) return;
-  const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "cmd" : "xdg-open";
-  const argv = process.platform === "win32" ? ["/c", "start", "", url] : [url];
-  try {
-    execFileSync(cmd, argv, { stdio: "ignore", timeout: 3000 });
-  } catch {
-    // No browser available; the link is already printed.
   }
 }
 
