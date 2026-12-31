@@ -548,7 +548,6 @@ dependencies = [
  "regex",
  "ring",
  "semver",
- "serde",
  "serde_json",
  "sha2",
  "toml_edit",
