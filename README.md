@@ -33,10 +33,19 @@ Everything in one place for managing AI-assisted engineering across repositories
 - **Clarifying questions & edge-case checks:** If requirements or project evidence are missing, the assistant prompts you before acting. For deeper review, `Matt Pocock Skills` actively questions assumptions and surfaces missing edge cases before implementation starts.
 - **Planning & architecture discovery:** Turn approved specs into implementation plans (`Superpowers`), explain module responsibilities (`Understand Anything`), and map code relationships as dependency/knowledge graphs (`Graphify`).
 - **Agent workflow & document tooling:** Review AI agent harnesses and approval flows (`ECC`), or generate Office/PDF deliverables (`Anthropic Skills`).
-- **Enterprise .NET governance & Shared.Foundation:** For `.NET` projects, an additional checklist combines pinned `dotnet/skills` (105 skills in 15 plugins), 9 local `.NET 11` / `C# 15` enterprise skills, and a mandatory `Shared.Foundation` baseline backed by [BuildingBlocks](https://github.com/SyedBilal1/BuildingBlocks).
+- **Enterprise .NET governance & Shared.Foundation:** For `.NET` projects, an additional checklist combines pinned `dotnet/skills` (105 skills in 15 plugins), 10 local `.NET 11` / `C# 15` enterprise skills, and a mandatory `Shared.Foundation` baseline backed by [BuildingBlocks](https://github.com/SyedBilal1/BuildingBlocks).
 - **Explicit consent & auditability:** Every skill collection is opt-in (`never_auto_activate: true`). The assistant shows a checklist before work begins and ends with an **Applied Governance Skills** summary.
 
 ---
+
+## QA for new and updated features
+
+After an approved feature change, [Feature QA and Optional Work Item](local-skills/feature-qa/SKILL.md) writes a test plan in the target project, normally under `docs/qa/`. It maps acceptance criteria to repeatable checks and separates actual results from pending manual tests.
+
+- **Document only** is the default. No tracker is contacted.
+- **Document + Ticket/User Story** also creates one item through an authorized tracker integration. Specify the project and type, for example “Create a user story in Azure Boards project Orders.” The assistant returns the verified item link or explains what prevented creation.
+
+Choosing all governance skills does not authorize ticket creation. The host assistant runs this workflow during feature work. The catalog CLI only previews skill selection.
 
 ## Benefits
 
@@ -64,7 +73,7 @@ Everything in one place for managing AI-assisted engineering across repositories
 | **External skill registry** | `governance/external-skills-manifest.json` & `external-skills/` | **12 separately maintained cross-stack collections** vendored in a normal clone. They are opt-in and never registered as global plugins. |
 | **Target session policy** | `AGENTS.md` | Presents a selectable checklist before work, prompts when context is missing, and reports what was applied afterward. |
 | **Microsoft .NET skills** | `plugins/` & `upstream-skills.lock.json` | **105 skills across 15 category plugins** pinned to a specific revision of `dotnet/skills`. Install only the categories a project needs. |
-| **Local enterprise plugin** | `local-skills/` | **9 local skills for .NET 11 and C# 15** kept isolated from upstream refreshes so custom rules stay protected. |
+| **Local enterprise plugin** | `local-skills/` | **10 local skills for .NET 11 and C# 15** kept isolated from upstream refreshes so custom rules stay protected. |
 | **Host configs & examples** | `.agents/`, `.claude-plugin/`, `.continue/`, `.cursor-plugin/`, `.github/`, `.junie/`, `examples/` | Ready-to-adapt instructions and discovery wiring for VS Code/Copilot, Claude Code, Codex CLI, Cursor, Continue, and JetBrains Rider/Junie. |
 | **Developer tools** | `tools/Setup-DotNetEnvironment.ps1` | Optional PowerShell provisioning for workstations and unattended VMs (SDK version pinning, scope, environment setup). |
 | **Maintenance & sync** | `scripts/`, `tests/`, `azure-pipelines/` | Node.js catalog CLI, offline integrity tests, upstream Microsoft and external updaters, and automated `Shared.Foundation` doc-sync pipeline. |
