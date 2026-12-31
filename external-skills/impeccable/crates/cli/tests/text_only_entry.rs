@@ -556,12 +556,22 @@ fn host_capture_service_carries_a_text_only_hero_and_binds_its_accepted_review()
     assert_eq!(report["nativeCapture"]["inputs"]["humanTextReview"]["schema"], "human-assembled-reference-v1");
 
     // The host audit matches the saved receipt-free evidence against its own capture.
-    let audit = service.post("/audit", &json!({"stage":"hero"}));
-    assert_eq!(audit["ok"], true, "{audit}");
-    let saved: Vec<_> = audit["savedEvidence"].as_array().unwrap().iter().filter_map(|e| e["path"].as_str()).collect();
+    let inputs = &report["nativeCapture"]["inputs"];
+    let mut saved = Vec::new();
     for name in ["inputs.json", "human-approved.png", "hero.png", "hero-observations.json"] {
-        assert!(saved.contains(&format!(".impeccable/review/native/hero/{name}").as_str()), "{saved:?}");
+        let path = format!(".impeccable/review/native/hero/{name}");
+        let bytes = fs::read(f.project.join(&path)).unwrap();
+        saved.push(json!({"path": path, "bytes": bytes.len(), "sha256": capture_sha256(&bytes)}));
     }
+    let expected = json!({
+        "ok": true,
+        "captureId": inputs["captureService"]["id"],
+        "inputSnapshot": inputs["inputSnapshot"],
+        "manifest": inputs["manifest"],
+        "savedEvidence": saved,
+        "stage": "hero"
+    });
+    service.assert_post("/audit", &json!({"stage":"hero"}), &expected);
     assert_eq!(fs::read_to_string(f.project.join(".impeccable/review/native/hero/hero-observations.json")).unwrap().trim(), "[]");
 }
 
