@@ -1220,11 +1220,22 @@ mod tests {
         let l = Ledger::new(&env(&[("HOME", home.as_str()), ("USERPROFILE", home.as_str())]), &cwd);
         let key = impeccable_common::seed::new_key();
         assert_eq!(l.reference(&key), None);
-        // Exercise a real unsalted legacy reference. It must never resolve.
-        let legacy = impeccable_common::seed::reference("", &key);
-        assert_eq!(l.resolve(&legacy), Err(legacy.clone()), "an unsalted hash resolves to nothing");
         l.record_round(&key, &round(0, &["a"]));
         assert!(l.round(&key, Some(0)).is_some());
+        // Even a real, populated local ledger must not act as a reference.
+        let stored = l.locate(&key);
+        assert!(stored.exists && stored.reference.is_none());
+        let local = format!("seed:{}", stored.path.file_stem().unwrap().to_str().unwrap());
+        assert_eq!(l.resolve(&local), Err(local.clone()));
+        // Known legacy reference for an empty salt and the fixture key "sample".
+        let legacy = "seed:ca34f10adef8a36a";
+        let fixture_key = "sample";
+        let stem = impeccable_common::seed::parse_reference(legacy).unwrap();
+        let path = stored.path.with_file_name(format!("{stem}.json"));
+        let record = serde_json::json!({ "key": fixture_key });
+        std::fs::write(path, record.to_string()).unwrap();
+        assert_eq!(l.resolve(legacy), Err(legacy.to_owned()));
+        assert_eq!(l.reference(fixture_key), None);
     }
 
     #[test]
