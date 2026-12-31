@@ -10,7 +10,7 @@ const entries = {
  * broken export, or our own missing module must fail, including outside CI. */
 export function requirePeers(t, adapter) {
   for (const entry of entries[adapter]) {
-    try { import.meta.resolve(entry); }
+    try { void import.meta.resolve(entry); }
     catch (error) {
       if (error?.code !== 'ERR_MODULE_NOT_FOUND' || process.env.CAVEMAN_REQUIRE_FRAMEWORKS === '1') throw error;
       t.skip(`Optional peer not installed: ${entry}`);

@@ -9,5 +9,3 @@
  * Usage: <script src="detect-antipatterns-browser.js"></script>
  * Re-scan: window.impeccableScan()
  */
-(function () {
-if (typeof window === 'undefined') return;
