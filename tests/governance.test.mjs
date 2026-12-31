@@ -204,7 +204,7 @@ test('static consent contract, interactive skill checklist gate, cloud bootstrap
   assert.deepEqual(JSON.parse(read(path.join(root,'dotnet-workspace.code-workspace'))).folders.map(folder=>folder.path),['../TargetApplication','.']);
 
   const catalog=discoverSkills(root);
-  assert.equal(catalog.length,114);
+  assert.equal(catalog.length,115);
   assert.ok(catalog.every(entry=>!entry.description.includes('\n') && entry.summary.length>0 && !('body' in entry)));
   const sfEntry=catalog.find(entry=>entry.name==='shared-foundation-governance');
   assert.ok(sfEntry && sfEntry.alwaysApply===true && sfEntry.mandatory===true);
@@ -288,7 +288,7 @@ test('static consent contract, interactive skill checklist gate, cloud bootstrap
 test('every skill declares a valid human-readable title alongside its slug',()=>{
   const lock=JSON.parse(read(path.join(root,'upstream-skills.lock.json')));
   const entries=[...localSkills.map(item=>({name:item.name,file:item.path})),...Object.entries(lock.skills).map(([name,item])=>({name,file:item.destination,item}))];
-  assert.equal(entries.length,114);
+  assert.equal(entries.length,115);
   const seen=new Set();
   for(const {name,file,item} of entries) {
     const header=/^---\r?\n([\s\S]*?)^---[ \t]*\r?\n/m.exec(read(path.join(root,file)));
@@ -388,4 +388,33 @@ test('malformed YAML, missing resources and duplicate names never publish',conte
 test('a concurrent sync fails before entering its action',async context=>{
   const {live}=fixture(context); await locked(live,async()=>assert.rejects(locked(live,()=>assert.fail()),/Sync lock unavailable/));
   await locked(live,()=>true);
+});
+
+test('feature QA is required for feature edits, with a separate work item choice',()=>{
+  const catalog = discoverSkills(root);
+  for (const prompt of ['Add a new invoice export feature','Update the existing checkout feature','Implement CSV downloads']) {
+    const ranked = rankSkillsForPrompt(catalog,prompt);
+    assert.equal(ranked[0].name,'shared-foundation-governance');
+    const qa = ranked.find(item=>item.name==='feature-qa');
+    assert.ok(qa?.mandatory && qa.recommended);
+    assert.ok(!('body' in qa));
+    assert.deepEqual(resolveSelection(ranked,'None').selected.map(item=>item.name),
+      ['shared-foundation-governance','feature-qa']);
+    assert.deepEqual(resolveSelection(ranked,'Cancel').selected,[]);
+    const checklist=renderChecklist(ranked);
+    assert.match(checklist,/Document only/);
+    assert.match(checklist,/Document \+ Ticket\/User Story/);
+    const [skill]=loadSelectedSkillBodies(root,[qa]);
+    for(const phrase of ['Not run','AC-01','QA-01','Document only','Document + Ticket/User Story',
+      'required fields','before retrying','creation unconfirmed','never authorize tracker activity']) {
+      assert.ok(skill.body.includes(phrase),phrase);
+    }
+  }
+  for (const prompt of ['Review the existing feature','Update the README','Format the controller','Update dependencies','Review the new feature','Explain how to add a feature']) {
+    assert.ok(!rankSkillsForPrompt(catalog,prompt).some(item=>item.name==='feature-qa'),prompt);
+  }
+  const confirmed=rankSkillsForPrompt(catalog,'Allow bulk CSV download',{featureChange:true,maxItems:1});
+  assert.deepEqual(confirmed.map(item=>item.name),['shared-foundation-governance','feature-qa']);
+  assert.ok(!rankSkillsForPrompt(catalog,'Build the project',{featureChange:false}).some(item=>item.name==='feature-qa'));
+  assert.ok(!catalog.find(item=>item.name==='feature-qa').mandatory);
 });
