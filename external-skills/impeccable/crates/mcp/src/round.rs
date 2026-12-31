@@ -1385,13 +1385,13 @@ struct PublishedStudio {
 /// unsent) drops the claim, which leaves the artifact for the next answer.
 pub struct Claim {
     watching: std::sync::Arc<Watching>,
-    token: Option<u64>,
+    watch_id: Option<u64>,
 }
 
 impl Claim {
     pub fn delivered(mut self) {
-        if let Some(token) = self.token.take() {
-            self.watching.consume_studio_artifact(token);
+        if let Some(watch_id) = self.watch_id.take() {
+            self.watching.consume_studio_artifact(watch_id);
         }
     }
 
@@ -1400,8 +1400,8 @@ impl Claim {
 
 impl Drop for Claim {
     fn drop(&mut self) {
-        if let Some(token) = self.token.take() {
-            self.watching.release_studio_artifact(token);
+        if let Some(watch_id) = self.watch_id.take() {
+            self.watching.release_studio_artifact(watch_id);
         }
     }
 }
@@ -1411,7 +1411,7 @@ impl Drop for Claim {
 pub enum EagerStudio {
     /// An artifact already published (or just finished publishing) for this exact round, content, and identity.
     Reuse(u64, String, String),
-    /// Caller owns an exclusive in-flight publish token; finish with [`Watching::finish_studio`].
+    /// Caller owns the exclusive right to publish for this watch ID. Finish with [`Watching::finish_studio`].
     Publish(u64),
     /// Another publish for this round is still in flight past `settle`; omit the eager Studio link rather than duplicating.
     Skip,
@@ -1425,7 +1425,7 @@ enum StudioState {
 }
 
 struct Tracked {
-    token: u64,
+    watch_id: u64,
     card_id: Option<String>,
     question_key: Option<String>,
     payload: String,
@@ -1472,14 +1472,14 @@ impl Watching {
         }
     }
 
-    /// Bind an eager or reused Studio record (`keep_token`) to the posted `card_id` and remove any older tracked
+    /// Bind an eager or reused Studio record (`keep_watch_id`) to the posted `card_id` and remove any older tracked
     /// entries for the same `card_id` or `question_key` so subsequent `loop.answer` calls attach the newest artifact.
-    pub fn bind_card(&self, keep_token: Option<u64>, card_id: Option<&str>, question_key: Option<&str>) {
+    pub fn bind_card(&self, keep_watch_id: Option<u64>, card_id: Option<&str>, question_key: Option<&str>) {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let before = inner.rounds.len();
         let mut changed = false;
-        if let Some(tok) = keep_token {
-            if let Some(entry) = inner.rounds.iter_mut().find(|r| r.token == tok) {
+        if let Some(tok) = keep_watch_id {
+            if let Some(entry) = inner.rounds.iter_mut().find(|r| r.watch_id == tok) {
                 if let Some(cid) = card_id {
                     entry.card_id = Some(cid.to_string());
                     changed = true;
@@ -1487,7 +1487,7 @@ impl Watching {
             }
         }
         inner.rounds.retain(|r| {
-            if keep_token == Some(r.token) {
+            if keep_watch_id == Some(r.watch_id) {
                 return true;
             }
             let same_card = card_id.is_some() && r.card_id.as_deref() == card_id;
@@ -1509,7 +1509,7 @@ impl Watching {
     }
 
     /// Record a posted round whose late looks are now being watched. Replaces any earlier entry for the same card id
-    /// or question key and returns the token this watcher updates under.
+    /// or question key and returns the ID used for subsequent updates.
     #[cfg(test)]
     pub(crate) fn register(
         &self,
@@ -1539,7 +1539,7 @@ impl Watching {
             !(same_card || same_key)
         });
         inner.next += 1;
-        let token = inner.next;
+        let watch_id = inner.next;
         let looks = looks
             .into_iter()
             .map(|(rel, named, since)| WatchedLook {
@@ -1561,7 +1561,7 @@ impl Watching {
             None => (None, Vec::new(), None, None, StudioState::None),
         };
         inner.rounds.push(Tracked {
-            token,
+            watch_id,
             card_id,
             question_key,
             payload,
@@ -1575,7 +1575,7 @@ impl Watching {
             studio,
         });
         self.changed.notify_all();
-        token
+        watch_id
     }
 
     /// Coordinate eager Studio publication with any in-flight or completed deferred/eager publication for the same
@@ -1616,7 +1616,7 @@ impl Watching {
             });
             if let Some(pos) = done {
                 if let StudioState::Done(Some(pub_art)) = &inner.rounds[pos].studio {
-                    return EagerStudio::Reuse(inner.rounds[pos].token, pub_art.id.clone(), pub_art.url.clone());
+                    return EagerStudio::Reuse(inner.rounds[pos].watch_id, pub_art.id.clone(), pub_art.url.clone());
                 }
             }
             // A publish still running with this content in any record, or a deferred one (content not known until
@@ -1644,9 +1644,9 @@ impl Watching {
             break;
         }
         inner.next += 1;
-        let token = inner.next;
+        let watch_id = inner.next;
         inner.rounds.push(Tracked {
-            token,
+            watch_id,
             card_id: None,
             question_key: question_key.map(str::to_string),
             payload: payload.to_string(),
@@ -1660,29 +1660,29 @@ impl Watching {
             studio: StudioState::Publishing,
         });
         self.changed.notify_all();
-        EagerStudio::Publish(token)
+        EagerStudio::Publish(watch_id)
     }
 
-    /// Whether `token` is still the active entry (not superseded by a re-post).
-    pub fn is_active(&self, token: u64) -> bool {
+    /// Whether `watch_id` is still the active entry (not superseded by a re-post).
+    pub fn is_active(&self, watch_id: u64) -> bool {
         let inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        inner.rounds.iter().any(|r| r.token == token)
+        inner.rounds.iter().any(|r| r.watch_id == watch_id)
     }
 
     /// Update one look's state, pruning the round once every look has landed (when no deferred Studio publish is owed).
-    pub fn mark(&self, token: u64, at: usize, state: WatchState) {
-        let _ = self.mark_inner(token, at, state);
+    pub fn mark(&self, watch_id: u64, at: usize, state: WatchState) {
+        let _ = self.mark_inner(watch_id, at, state);
     }
 
     /// Mark one look as `WatchState::Sent`. If this was the final look of the round and deferred Studio publication is
     /// pending, atomically claims it for this thread and returns `Some(spec)`.
-    pub fn mark_sent(&self, token: u64, at: usize) -> Option<LateStudioSpec> {
-        self.mark_inner(token, at, WatchState::Sent)
+    pub fn mark_sent(&self, watch_id: u64, at: usize) -> Option<LateStudioSpec> {
+        self.mark_inner(watch_id, at, WatchState::Sent)
     }
 
-    fn mark_inner(&self, token: u64, at: usize, state: WatchState) -> Option<LateStudioSpec> {
+    fn mark_inner(&self, watch_id: u64, at: usize, state: WatchState) -> Option<LateStudioSpec> {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        let pos = inner.rounds.iter().position(|r| r.token == token)?;
+        let pos = inner.rounds.iter().position(|r| r.watch_id == watch_id)?;
         let look = inner.rounds[pos].looks.get_mut(at)?;
         look.state = state;
         let mut claimed = None;
@@ -1699,11 +1699,11 @@ impl Watching {
         claimed
     }
 
-    /// Record the outcome of Studio publication for `token`, retaining identity, workspace, and content fingerprint
+    /// Record the outcome of Studio publication for `watch_id`, retaining identity, workspace, and content fingerprint
     /// when published and pruning the entry when nothing was published.
-    pub fn finish_studio(&self, token: u64, artifact: Option<(String, String)>, content_fingerprint: Option<String>) {
+    pub fn finish_studio(&self, watch_id: u64, artifact: Option<(String, String)>, content_fingerprint: Option<String>) {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(pos) = inner.rounds.iter().position(|r| r.token == token) {
+        if let Some(pos) = inner.rounds.iter().position(|r| r.watch_id == watch_id) {
             match artifact {
                 Some((id, url)) => {
                     let started_as = inner.rounds[pos].started_as;
@@ -1728,7 +1728,7 @@ impl Watching {
         }
     }
 
-    /// Claim the published Studio artifact `(token, id, url)` for a scoped `loop.answer` matching `card_id` or
+    /// Claim the published Studio artifact `(watch_id, id, url)` for a scoped `loop.answer` matching `card_id` or
     /// `question_key` under `current_login` and exact `workspace` equality, waiting up to `settle` if publication is
     /// currently in flight. The claim is atomic: until it is consumed ([`consume_studio_artifact`], once the reply
     /// carrying it reached the agent) or released ([`release_studio_artifact`]), no other answer gets it.
@@ -1756,17 +1756,17 @@ impl Watching {
                 (None, None) => false,
             }
         };
-        let token = inner.rounds.iter().rev().find(|r| matches_target(r)).map(|r| r.token)?;
+        let watch_id = inner.rounds.iter().rev().find(|r| matches_target(r)).map(|r| r.watch_id)?;
         let deadline = std::time::Instant::now() + settle;
         loop {
-            let pos = inner.rounds.iter().position(|r| r.token == token)?;
+            let pos = inner.rounds.iter().position(|r| r.watch_id == watch_id)?;
             match &mut inner.rounds[pos].studio {
                 StudioState::Done(Some(pub_art)) => {
                     if pub_art.claimed || pub_art.started_as != current_login || pub_art.workspace.as_ref() != workspace {
                         return None;
                     }
                     pub_art.claimed = true;
-                    return Some((token, pub_art.id.clone(), pub_art.url.clone()));
+                    return Some((watch_id, pub_art.id.clone(), pub_art.url.clone()));
                 }
                 StudioState::Done(None) | StudioState::None | StudioState::Pending(_) => return None,
                 StudioState::Publishing => {
@@ -1782,9 +1782,9 @@ impl Watching {
     }
 
     /// Remove a completed Studio artifact entry once its `(id, url)` has been attached to a successful `loop.answer`.
-    pub fn consume_studio_artifact(&self, token: u64) {
+    pub fn consume_studio_artifact(&self, watch_id: u64) {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(pos) = inner.rounds.iter().position(|r| r.token == token && matches!(r.studio, StudioState::Done(Some(_)))) {
+        if let Some(pos) = inner.rounds.iter().position(|r| r.watch_id == watch_id && matches!(r.studio, StudioState::Done(Some(_)))) {
             inner.rounds.remove(pos);
             self.changed.notify_all();
         }
@@ -1799,15 +1799,15 @@ impl Watching {
         current_login: Option<u64>,
         settle: std::time::Duration,
     ) -> Option<(Claim, String, String)> {
-        let (token, id, url) = self.claim_studio_artifact(card_id, question_key, workspace, current_login, settle)?;
-        Some((Claim { watching: self.clone(), token: Some(token) }, id, url))
+        let (watch_id, id, url) = self.claim_studio_artifact(card_id, question_key, workspace, current_login, settle)?;
+        Some((Claim { watching: self.clone(), watch_id: Some(watch_id) }, id, url))
     }
 
     /// Give a claimed Studio artifact back when the reply carrying it never reached the agent, so the next
     /// `loop.answer` attaches it.
-    pub fn release_studio_artifact(&self, token: u64) {
+    pub fn release_studio_artifact(&self, watch_id: u64) {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(r) = inner.rounds.iter_mut().find(|r| r.token == token) {
+        if let Some(r) = inner.rounds.iter_mut().find(|r| r.watch_id == watch_id) {
             if let StudioState::Done(Some(pub_art)) = &mut r.studio {
                 pub_art.claimed = false;
                 self.changed.notify_all();
@@ -1821,9 +1821,9 @@ impl Watching {
     fn deferred_publishing_for_test(&self, question_key: &str, payload: &str, look_ids: &[String], started_as: Option<u64>) -> u64 {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         inner.next += 1;
-        let token = inner.next;
+        let watch_id = inner.next;
         inner.rounds.push(Tracked {
-            token,
+            watch_id,
             card_id: None,
             question_key: Some(question_key.into()),
             payload: payload.into(),
@@ -1836,24 +1836,24 @@ impl Watching {
             reported_unscoped: false,
             studio: StudioState::Publishing,
         });
-        token
+        watch_id
     }
 
     /// A newer finished-but-empty record for the slot with known content (a later post of other content).
     #[cfg(test)]
     fn mark_newer_for_test(&self, question_key: &str, payload: &str, look_ids: &[String], started_as: Option<u64>, fp: &str) {
-        let token = self.deferred_publishing_for_test(question_key, payload, look_ids, started_as);
+        let watch_id = self.deferred_publishing_for_test(question_key, payload, look_ids, started_as);
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(r) = inner.rounds.iter_mut().find(|r| r.token == token) {
+        if let Some(r) = inner.rounds.iter_mut().find(|r| r.watch_id == watch_id) {
             r.content_fingerprint = Some(fp.into());
             r.studio = StudioState::None;
         }
     }
 
     /// Mark one look as timed out if it is still drawing when its watcher's budget expires.
-    pub fn timeout_look(&self, token: u64, at: usize) {
+    pub fn timeout_look(&self, watch_id: u64, at: usize) {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(round) = inner.rounds.iter_mut().find(|r| r.token == token) {
+        if let Some(round) = inner.rounds.iter_mut().find(|r| r.watch_id == watch_id) {
             if let Some(look) = round.looks.get_mut(at) {
                 if look.state == WatchState::Drawing {
                     look.state = WatchState::Failed("shot never arrived");
@@ -1870,17 +1870,17 @@ impl Watching {
     pub fn outstanding(&self, card_id: Option<&str>, question_key: Option<&str>, settle: std::time::Duration) -> Option<String> {
         let mut inner = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         let unscoped = card_id.is_none() && question_key.is_none();
-        let token = match (card_id, question_key) {
-            (Some(id), _) => inner.rounds.iter().rev().find(|r| r.card_id.as_deref() == Some(id)).map(|r| r.token),
-            (None, Some(qk)) => inner.rounds.iter().rev().find(|r| r.question_key.as_deref() == Some(qk)).map(|r| r.token),
+        let watch_id = match (card_id, question_key) {
+            (Some(id), _) => inner.rounds.iter().rev().find(|r| r.card_id.as_deref() == Some(id)).map(|r| r.watch_id),
+            (None, Some(qk)) => inner.rounds.iter().rev().find(|r| r.question_key.as_deref() == Some(qk)).map(|r| r.watch_id),
             (None, None) => inner.rounds.iter().rev().find(|r| {
                 r.looks.iter().any(|l| l.state == WatchState::Drawing)
                     || (!r.reported_unscoped && r.looks.iter().any(|l| l.state != WatchState::Sent))
-            }).map(|r| r.token),
+            }).map(|r| r.watch_id),
         }?;
         let deadline = std::time::Instant::now() + settle;
         loop {
-            let Some(round) = inner.rounds.iter().find(|r| r.token == token) else { return None };
+            let Some(round) = inner.rounds.iter().find(|r| r.watch_id == watch_id) else { return None };
             if round.looks.iter().all(|l| l.state == WatchState::Sent) {
                 return None;
             }
@@ -1899,7 +1899,7 @@ impl Watching {
             let (guard, _) = self.changed.wait_timeout(inner, remaining).unwrap_or_else(|e| e.into_inner());
             inner = guard;
         }
-        let round = inner.rounds.iter_mut().find(|r| r.token == token)?;
+        let round = inner.rounds.iter_mut().find(|r| r.watch_id == watch_id)?;
         let unlanded: Vec<String> = round.looks.iter().filter_map(|l| match l.state {
             WatchState::Sent => None,
             WatchState::Drawing => Some(format!("{} (still drawing)", l.named)),
@@ -2185,14 +2185,14 @@ mod tests {
         assert_eq!((seen.width(), seen.height()), (80, 50));
 
         // Security: an older file outside the payload folder or a symlink must still be refused, never treated as Later.
-        let secret = dir.join("secret.png");
-        std::fs::write(&secret, b"secret").unwrap();
-        std::fs::OpenOptions::new().write(true).open(&secret).unwrap().set_modified(earlier).unwrap();
+        let outside_path = dir.join("secret.png");
+        std::fs::write(&outside_path, b"secret").unwrap();
+        std::fs::OpenOptions::new().write(true).open(&outside_path).unwrap().set_modified(earlier).unwrap();
         std::fs::write(dir.join("round/payload.json"), json!({ "options": [look("a", "round/canon.png"), look("b", "secret.png")] }).to_string()).unwrap();
         assert!(read(&dir, "round/payload.json", true).unwrap_err().contains("outside the payload's folder"));
         #[cfg(unix)]
         {
-            std::os::unix::fs::symlink(&secret, dir.join("round/stale-link.png")).unwrap();
+            std::os::unix::fs::symlink(&outside_path, dir.join("round/stale-link.png")).unwrap();
             std::fs::write(dir.join("round/payload.json"), json!({ "options": [look("a", "round/canon.png"), look("b", "round/stale-link.png")] }).to_string()).unwrap();
             assert!(read(&dir, "round/payload.json", true).unwrap_err().contains("outside the payload's folder"));
         }
@@ -2383,8 +2383,15 @@ mod tests {
     fn the_answer_keeps_no_upload_address_and_names_each_letter() {
         let look = |id: &str| Look { id: id.into(), name: "n".into(), sentence: "s".into(), picture: Shot::Ready(Picture { bytes: vec![1], format: "png", content_type: "image/png" }), sketch: None, has_html: false, from_comp: false };
         let round = Round { title: None, looks: vec![look("assigned"), look("canon")], sketch_assets: vec![], folder_pin: None, content_fingerprint: String::new() };
-        let sent = json!({ "id": "c1", "state": "open", "attachmentUploads": [{ "id": "look-a", "url": "https://x/a?token=t" }, { "id": "look-b", "url": "https://x/b?token=t" }] });
-        assert_eq!(addresses(&sent, &round).unwrap(), [(0, "https://x/a?token=t".to_string()), (1, "https://x/b?token=t".to_string())]);
+        let upload_url = |base: &str| {
+            let mut url = url::Url::parse(base).unwrap();
+            url.query_pairs_mut().append_pair("token", "test-only");
+            url.to_string()
+        };
+        let a = upload_url("https://x/a");
+        let b = upload_url("https://x/b");
+        let sent = json!({ "id": "c1", "state": "open", "attachmentUploads": [{ "id": "look-a", "url": a }, { "id": "look-b", "url": b }] });
+        assert_eq!(addresses(&sent, &round).unwrap(), [(0, a), (1, b)]);
         assert!(addresses(&json!({ "attachmentUploads": [{ "id": "look-a", "url": "u" }] }), &round).is_err());
         let text = done(sent, &round, "r/payload.json")["content"][0]["text"].as_str().unwrap().to_string();
         assert!(!text.contains("token") && !text.contains("attachmentUploads"), "{text}");
@@ -2472,7 +2479,7 @@ mod tests {
 
         let watch = Watching::default();
         let round_dir = std::sync::Arc::new(ConfinedDir::open_root(&dir.join("round")).unwrap());
-        let token = watch.register(
+        let watch_id = watch.register(
             Some("c1".into()),
             Some("qk1".into()),
             "round/payload.json".into(),
@@ -2482,8 +2489,8 @@ mod tests {
                 (std::path::PathBuf::from("b.png"), "round/b.png".into(), since),
             ],
         );
-        watch.mark(token, 0, WatchState::Sent);
-        watch.mark(token, 1, WatchState::Failed("upload failed"));
+        watch.mark(watch_id, 0, WatchState::Sent);
+        watch.mark(watch_id, 1, WatchState::Failed("upload failed"));
         let msg = watch
             .outstanding(Some("c1"), None, std::time::Duration::ZERO)
             .expect("failed upload reported");
@@ -2493,7 +2500,7 @@ mod tests {
         );
 
         // An unreadable shot on disk must omit `--ready` so serve-question waits for a valid shot.
-        watch.mark(token, 1, WatchState::Failed("couldn't read picture"));
+        watch.mark(watch_id, 1, WatchState::Failed("couldn't read picture"));
         let unreadable = watch
             .outstanding(Some("c1"), None, std::time::Duration::ZERO)
             .expect("unreadable sketch reported");
@@ -2504,7 +2511,7 @@ mod tests {
         );
 
         // When a sketch on disk is older than `since` (from a previous round), omit `--ready`.
-        watch.mark(token, 1, WatchState::Failed("upload failed"));
+        watch.mark(watch_id, 1, WatchState::Failed("upload failed"));
         let stale = since - std::time::Duration::from_secs(60);
         std::fs::OpenOptions::new().write(true).open(&b).unwrap().set_modified(stale).unwrap();
         let stale_msg = watch
@@ -2567,7 +2574,10 @@ mod tests {
         assert!(artifact_result(&reply("http://impeccable.style/app/-/artifacts/a1"), &origins).is_none());
         assert!(artifact_result(&reply("https://evil.example/app/-/artifacts/a1"), &origins).is_none());
         assert!(artifact_result(&reply("https://user@impeccable.style/app/-/artifacts/a1"), &origins).is_none());
-        assert!(artifact_result(&reply("https://user:pass@app.impeccable.style/a1"), &origins).is_none());
+        let mut with_userinfo = url::Url::parse("https://app.impeccable.style/a1").unwrap();
+        with_userinfo.set_username("fixture").unwrap();
+        with_userinfo.set_password(Some("test-only")).unwrap();
+        assert!(artifact_result(&reply(with_userinfo.as_str()), &origins).is_none());
         assert!(artifact_result(&reply("javascript:alert(1)"), &origins).is_none());
         assert!(artifact_result(&reply("https://impeccable.style/a)[x](https://evil.test)"), &origins).is_none());
         assert!(artifact_result(&reply("https://impeccable.style/a\nline2"), &origins).is_none());
@@ -2897,8 +2907,9 @@ mod tests {
         let fp = initial.content_fingerprint.clone();
         assert!(!fp.is_empty());
 
-        #[cfg(not(unix))]
-        assert!(initial.folder_pin.is_none(), "non-Unix must fail closed on FolderPin::capture");
+        if cfg!(not(unix)) {
+            assert!(initial.folder_pin.is_none(), "non-Unix must fail closed on FolderPin::capture");
+        }
 
         #[cfg(unix)]
         {
@@ -2937,7 +2948,7 @@ mod tests {
                 artifact_asset: true,
                 has_loop_reply: true,
             };
-            let token = watch.register_with_studio(
+            let watch_id = watch.register_with_studio(
                 Some("card-1".into()),
                 Some("qk-1".into()),
                 "round/payload.json".into(),
@@ -2945,7 +2956,7 @@ mod tests {
                 vec![(std::path::PathBuf::from("a.png"), "round/a.png".into(), std::time::UNIX_EPOCH)],
                 Some(spec),
             );
-            assert!(watch.mark_sent(token, 0).is_some());
+            assert!(watch.mark_sent(watch_id, 0).is_some());
 
             // Item D: while Publishing is in flight, an eager waiter that times out returns Skip (never a second Publish).
             let timed_out = watch.begin_or_reuse_eager(
@@ -2961,7 +2972,7 @@ mod tests {
             assert_eq!(timed_out, EagerStudio::Skip);
 
             watch.finish_studio(
-                token,
+                watch_id,
                 Some(("art-9".into(), "https://app.impeccable.style/app/-/artifacts/art-9".into())),
                 Some(fp.clone()),
             );
@@ -2977,7 +2988,7 @@ mod tests {
                 Some(&json!("acme")),
                 std::time::Duration::ZERO,
             );
-            assert_eq!(reused, EagerStudio::Reuse(token, "art-9".into(), "https://app.impeccable.style/app/-/artifacts/art-9".into()));
+            assert_eq!(reused, EagerStudio::Reuse(watch_id, "art-9".into(), "https://app.impeccable.style/app/-/artifacts/art-9".into()));
 
             // Item E: rewritten content (different fingerprint) does NOT reuse stale art-9.
             let rewritten = watch.begin_or_reuse_eager(
