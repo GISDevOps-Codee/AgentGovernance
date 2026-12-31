@@ -297,9 +297,11 @@ mod tests {
     fn keys_are_128_bit_hex_and_references_depend_on_the_salt() {
         let a = new_key();
         assert!(is_hex(&a, 32) && a != new_key(), "{a}");
-        let r = reference("s1", "k1");
-        assert_eq!(r, reference("s1", "k1"));
-        assert_ne!(r, reference("s2", "k1"), "a dataset holder without the salt cannot compute it");
+        let first = random_hex32().expect("first test salt");
+        let second = random_hex32().expect("second test salt");
+        let r = reference(&first, &a);
+        assert_eq!(r, reference(&first, &a));
+        assert_ne!(r, reference(&second, &a), "different salts must separate references");
         assert_eq!(parse_reference(&r).map(str::len), Some(16));
         assert_eq!(parse_reference("seed:ABCDEF0123456789"), None);
     }
@@ -392,11 +394,12 @@ mod tests {
         // Written by an earlier build: the no-salt name, no "unsalted" marker.
         let legacy = dir.join(format!("{}.json", tag(NO_SALT, "k1")));
         std::fs::write(&legacy, r#"{"key":"k1"}"#).unwrap();
-        let l = locate(&p, Some("salt"), &["salt".to_string()], "k1");
+        let primary = random_hex32().expect("primary test salt");
+        let l = locate(&p, Some(&primary), std::slice::from_ref(&primary), "k1");
         assert_eq!((l.exists, l.reference), (true, None), "found, but no committable reference");
         assert_eq!(resolve(&p, &format!("seed:{}", tag(NO_SALT, "k1"))), None);
         // A fresh key skips the search and takes the primary salt.
-        let f = locate_fresh(&p, Some("salt"), "k2");
-        assert_eq!((f.exists, f.reference), (false, Some(reference("salt", "k2"))));
+        let f = locate_fresh(&p, Some(&primary), "k2");
+        assert_eq!((f.exists, f.reference), (false, Some(reference(&primary, "k2"))));
     }
 }
