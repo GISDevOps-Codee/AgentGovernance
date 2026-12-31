@@ -371,11 +371,23 @@ export function rankSkillsForPrompt(catalog, prompt, options = {}) {
     supportBoost.add('dotnet-security-code-audit');
   }
 
+  // Keep the ordinary stack recommendations. QA applies only to feature work.
+  const featureChange = options.featureChange ?? (
+    /\b(?:add|build|create|implement|introduce|enable|extend|change|update|modify|enhance|support|new feature|feature (?:request|update))\b/i.test(promptText)
+    && !/\b(?:docs? only|documentation only|read[ -]only|review only|formatting only|no (?:code )?changes?|do not (?:add|implement|change|update))\b/i.test(promptText)
+    && !/^(?:please\s+)?(?:review|explain|describe|inspect|audit|analyze|what|why|how)\b/i.test(promptText)
+    && !/\b(?:update|add|change|modify|create)\s+(?:the\s+)?(?:docs?|documentation|readme|dependencies|lockfile|comments?|tests?|a ticket|a user story)\b/i.test(promptText)
+  );
+  const qaPlan = /\b(?:qa (?:plan|handoff|document|test)|acceptance test plan|feature-qa)\b/i.test(promptText);
+  if (featureChange || qaPlan) directBoost.add('feature-qa');
+
   const scored = [];
   for (const item of catalog) {
     if (!item.selectable) continue;
     let score = 0;
-    const isMandatory = Boolean(item.mandatory);
+    const featureQA = item.name === 'feature-qa';
+    if (featureQA && !featureChange && !qaPlan) continue;
+    const isMandatory = Boolean(item.mandatory || (featureQA && featureChange));
     const nameTokens = tokenize(item.name.replaceAll('-', ' '));
     const positiveTokens = tokenize(`${item.summary} ${item.useFor} ${item.signal ?? ''}`);
     const negativeTokens = tokenize(item.doNotUseFor);
@@ -409,6 +421,10 @@ export function rankSkillsForPrompt(catalog, prompt, options = {}) {
 
   scored.sort((a, b) => {
     if (Boolean(a.mandatory) !== Boolean(b.mandatory)) return a.mandatory ? -1 : 1;
+    if (a.mandatory && b.mandatory && a.name !== b.name) {
+      if (a.name === 'shared-foundation-governance') return -1;
+      if (b.name === 'shared-foundation-governance') return 1;
+    }
     if (a.recommended !== b.recommended) return a.recommended ? -1 : 1;
     if (b.score !== a.score) return b.score - a.score;
     return a.name.localeCompare(b.name);
@@ -418,7 +434,9 @@ export function rankSkillsForPrompt(catalog, prompt, options = {}) {
     scored[0].recommended = true;
   }
 
-  return scored.slice(0, maxItems).map((entry, idx) => ({
+  // A display limit must never drop a required skill.
+  const required = scored.filter(item => item.mandatory).length;
+  return scored.slice(0, Math.max(maxItems, required)).map((entry, idx) => ({
     index: idx + 1,
     ...entry
   }));
@@ -451,6 +469,9 @@ export function renderChecklist(checklistItems) {
     '> - Reply with **specific numbers, titles or slugs** (e.g., `2, 4`) to customize optional skills (mandatory skills remain locked and enforced).',
     '> - Reply **`All`** to apply every listed skill, **`None`** to skip optional skills only (mandatory `shared-foundation-governance` remains enforced), or **`Cancel`** to abort.'
   );
+  if (checklistItems.some(item => item.name === 'feature-qa')) {
+    lines.push('>', '> QA output defaults to **Document only**. Choose **Document + Ticket/User Story** separately to create a work item.');
+  }
   return lines.join('\n');
 }
 

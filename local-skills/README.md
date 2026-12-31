@@ -1,6 +1,8 @@
 # dotnet-enterprise-governance
 
-Local enterprise governance skills for **.NET 11 (`net11.0`)** and **C# 15**, anchored by the **mandatory** `SharedFoundation` (`Shared.Foundation`) v4.0.1 architectural skill plus eight specialist governance pillars:
+Local enterprise governance skills for **.NET 11 (`net11.0`)** and **C# 15**, anchored by the **mandatory** `SharedFoundation` (`Shared.Foundation`) v4.0.1 architectural skill plus nine specialist skills.
+
+- [Feature QA and Optional Work Item](feature-qa/SKILL.md) generates a test plan for new or changed features across stacks. Tracker creation requires separate opt-in.
 
 - [Shared Foundation Governance](shared-foundation-governance/SKILL.md) (`shared-foundation-governance`) *(Mandatory — Required on all `.NET` project work)* — Preserves all core `SharedFoundation` v4.0.1 (`net11.0`) Clean Architecture rules, `IUnitOfWork`, `IGenericRepository<T>`, `IUnitOfWorkFactory`, `IBulkInsertService`, `NoOpUnitOfWork`, parameterized `IRawSqlExecutor` / `IQueryProvider`, unified `AddSharedFoundation` licensing, MediatR 15 pipeline behaviors, `GlobalExceptionMiddleware`, MassTransit 8.5.12 `IMessageBus`, `AddBuildingBlocksSpatial` WGS 84 spatial value objects, Redis, Okta/SignalR, Aspose.Cells 23.5.0, and OpenAPI/ContractGate isolation—paired with `.NET 11` and `C# 15` modernization rules and taking strict precedence over conflicting generic patterns.
 - [.NET 11 & C# 15 Enterprise Governance](dotnet-csharp15-enterprise-governance/SKILL.md) (`dotnet-csharp15-enterprise-governance`) — C# 15 & .NET 11 language/runtime features (`union`, `closed`, `[with(...)]`, extension indexers, labeled `break`/`continue`, `Enumerable.FullJoin`, `ReadOnlyMemoryStream`/`WritableMemoryStream`, `ZstandardStream`, `IAsyncStartupValidator`), precision guardrails, CQRS, EF Core 11, and Clean Architecture.

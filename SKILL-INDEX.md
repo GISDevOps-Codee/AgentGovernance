@@ -113,6 +113,7 @@ Match metadata AND task. PackageVersion alone is not a reference; conditional or
 
 | Requested task or specific evidence | Skill |
 |---|---|
+| New or updated feature, QA handoff or acceptance test plan | [feature-qa](local-skills/feature-qa/SKILL.md) |
 | Reference only; never auto-select | [code-testing-agent](plugins/dotnet-test/skills/code-testing-agent/SKILL.md) |
 | Reference only; never auto-select | [code-testing-extensions](plugins/dotnet-test/skills/code-testing-extensions/SKILL.md) |
 | Reference only; never auto-select | [filter-syntax](plugins/dotnet-test/skills/filter-syntax/SKILL.md) |
