@@ -124,23 +124,69 @@ fn audit_response(bytes: &[u8]) -> Option<Value> {
     ) {
         return None;
     }
-    let object: serde_json::Map<String, Value> = serde_json::from_slice(body).ok()?;
-    if !object.get("ok")?.as_bool()? {
+    // Skip unrelated audit data without building a generic JSON tree.
+    if body.iter().find(|b| !b.is_ascii_whitespace()) != Some(&b'{') {
         return None;
     }
-    let entries = object.get("savedEvidence")?.as_array()?;
-    if entries.len() > 4096 {
-        return None;
+    let reply: AuditReply = serde_json::from_slice(body).ok()?;
+    reply.ok.then(|| serde_json::json!({"ok": true, "savedEvidence": reply.saved_evidence}))
+}
+
+#[derive(serde::Deserialize)]
+struct AuditReply {
+    ok: bool,
+    #[serde(rename = "savedEvidence", deserialize_with = "evidence_paths")]
+    saved_evidence: Vec<Value>,
+}
+
+fn evidence_paths<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Vec<Value>, D::Error> {
+    use serde::de::{Error, SeqAccess, Visitor};
+
+    #[derive(serde::Deserialize)]
+    struct Evidence {
+        path: String,
     }
-    let mut saved = Vec::new();
-    for entry in entries {
-        let path = entry.get("path")?.as_str()?;
-        if path.is_empty() || path.len() > 4096 || path.chars().any(char::is_control) {
-            return None;
+
+    // Derived structs also accept positional arrays. Require JSON objects here.
+    struct Object(Evidence);
+    impl<'de> serde::Deserialize<'de> for Object {
+        fn deserialize<T: serde::Deserializer<'de>>(de: T) -> Result<Self, T::Error> {
+            struct Entry;
+            impl<'de> Visitor<'de> for Entry {
+                type Value = Object;
+                fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                    f.write_str("an evidence object")
+                }
+                fn visit_map<M: serde::de::MapAccess<'de>>(self, map: M) -> Result<Object, M::Error> {
+                    <Evidence as serde::Deserialize>::deserialize(serde::de::value::MapAccessDeserializer::new(map)).map(Object)
+                }
+            }
+            de.deserialize_map(Entry)
         }
-        saved.push(serde_json::json!({"path": path}));
     }
-    Some(serde_json::json!({"ok": true, "savedEvidence": saved}))
+
+    struct Paths;
+    impl<'de> Visitor<'de> for Paths {
+        type Value = Vec<Value>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("at most 4096 evidence paths")
+        }
+
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Self::Value, A::Error> {
+            let mut saved = Vec::new();
+            while let Some(Object(Evidence { path })) = seq.next_element()? {
+                if saved.len() >= 4096 || path.is_empty() || path.len() > 4096
+                    || path.chars().any(char::is_control)
+                {
+                    return Err(A::Error::custom("invalid evidence list or path"));
+                }
+                saved.push(serde_json::json!({"path": path}));
+            }
+            Ok(saved)
+        }
+    }
+    de.deserialize_seq(Paths)
 }
 
 #[test]
@@ -154,4 +200,23 @@ fn audit_response_requires_a_bounded_success_envelope() {
     assert!(audit_response(&good.as_bytes()[..good.len()-1]).is_none());
     assert!(audit_response(frame(r#"{"ok":false,"savedEvidence":[]}"#).as_bytes()).is_none());
     assert!(audit_response(frame(r#"{"ok":true,"savedEvidence":[{}]}"#).as_bytes()).is_none());
+    for invalid in [
+        r#"[true,[]]"#,
+        r#"{"ok":true,"savedEvidence":[["a"]]}"#,
+        r#"{"ok":false,"ok":true,"savedEvidence":[]}"#,
+        r#"{"ok":true,"savedEvidence":[],"savedEvidence":[]}"#,
+        r#"{"ok":true,"savedEvidence":[{"path":"a","path":"b"}]}"#,
+        r#"{"ok":true,"savedEvidence":[{"path":"a\nb"}]}"#,
+    ] {
+        assert!(audit_response(frame(invalid).as_bytes()).is_none());
+    }
+    let reply = |paths: Vec<Value>| {
+        let data = serde_json::json!({"ok": true, "savedEvidence": paths, "extra": [1, 2]});
+        audit_response(frame(&data.to_string()).as_bytes())
+    };
+    let entry = serde_json::json!({"path": "a", "extra": true});
+    assert!(reply(vec![entry.clone(); 4097]).is_none());
+    let accepted = reply(vec![entry; 4096]).unwrap();
+    assert_eq!(accepted["savedEvidence"][0], serde_json::json!({"path": "a"}));
+    assert!(reply(vec![serde_json::json!({"path": "a".repeat(4097)})]).is_none());
 }
