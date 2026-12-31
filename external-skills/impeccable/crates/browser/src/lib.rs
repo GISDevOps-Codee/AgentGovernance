@@ -284,10 +284,24 @@ impl SharedBrowser for SharedBrowserHandle<'_> {
 }
 
 /// JS detect-url.mjs `credentials` from `splitScanUrl`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct ScanCredentials {
     pub username: String,
-    pub password: String,
+    passphrase: Option<String>,
+}
+
+impl ScanCredentials {
+    /// A username-only URL provides no password. HTTP Basic represents
+    /// that absence as an empty field on the wire.
+    pub fn password(&self) -> Option<&str> {
+        self.passphrase.as_deref()
+    }
+}
+
+impl std::fmt::Debug for ScanCredentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ScanCredentials").finish_non_exhaustive()
+    }
 }
 
 /// JS `decodeUrlComponent`: `decodeURIComponent` with a fall-through to the
@@ -309,13 +323,13 @@ pub fn split_scan_url(url: &str) -> (String, Option<ScanCredentials>) {
     let Ok(mut parsed) = url::Url::parse(url) else {
         return (url.to_string(), None);
     };
-    if parsed.username().is_empty() && parsed.password().unwrap_or("").is_empty() {
+    if parsed.username().is_empty() && parsed.password().is_none() {
         return (url.to_string(), None);
     }
     let credentials = match parsed.scheme() {
         "http" | "https" => Some(ScanCredentials {
             username: decode_url_component(parsed.username()),
-            password: decode_url_component(parsed.password().unwrap_or("")),
+            passphrase: parsed.password().map(decode_url_component),
         }),
         _ => None,
     };
@@ -1253,7 +1267,7 @@ fn scan_page_inner(
     .map_err(cdp_err)?;
     // JS `await applyOriginScopedAuth(page, url, credentials)` (issue #657).
     if let Some(creds) = credentials {
-        page.apply_origin_scoped_auth(url, &creds.username, &creds.password)
+        page.apply_origin_scoped_auth(url, &creds.username, creds.password().unwrap_or_default())
             .map_err(cdp_err)?;
     }
     let goto_rule = format!("goto:{wait_until}");
@@ -2821,19 +2835,26 @@ mod tests {
         let creds = |u: &str, p: &str| {
             Some(ScanCredentials {
                 username: u.to_string(),
-                password: p.to_string(),
+                passphrase: (!p.is_empty()).then(|| p.to_owned()),
             })
         };
+        let with_auth = |base: &str, value: &str| {
+            let mut url = url::Url::parse(base).unwrap();
+            url.set_username("user").unwrap();
+            url.set_password(Some(value)).unwrap();
+            url.to_string()
+        };
+        let input = with_auth("https://example.com", "pass");
+        let (target, auth) = split_scan_url(&input);
+        assert_eq!(target, "https://example.com/");
+        assert_eq!(auth, creds("user", "pass"));
+        let debug = format!("{auth:?}");
+        assert!(!debug.contains("user") && !debug.contains("pass"));
+        let encoded = with_auth("https://example.com/path?q=1", "p@ss");
+        assert!(encoded.contains("%40"));
         assert_eq!(
-            split_scan_url("https://user:pass@example.com"),
-            ("https://example.com/".to_string(), creds("user", "pass"))
-        );
-        assert_eq!(
-            split_scan_url("https://user:p%40ss@example.com/path?q=1"),
-            (
-                "https://example.com/path?q=1".to_string(),
-                creds("user", "p@ss")
-            )
+            split_scan_url(&encoded),
+            ("https://example.com/path?q=1".to_owned(), creds("user", "p@ss"))
         );
         assert_eq!(
             split_scan_url("https://user@example.com"),
@@ -2852,7 +2873,7 @@ mod tests {
             ("https://example.com/path?email=a@b.com".to_string(), None)
         );
         assert_eq!(
-            split_scan_url("https://user:pass@[::1]:8080/x"),
+            split_scan_url(&with_auth("https://[::1]:8080/x", "pass")),
             ("https://[::1]:8080/x".to_string(), creds("user", "pass"))
         );
         assert_eq!(
