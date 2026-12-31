@@ -172,9 +172,22 @@ pub fn parse_reference(v: &str) -> Option<&str> {
 
 // ---- the seed ledger locator ---------------------------------------------------
 
-/// The salt name a ledger made with no salt at all is filed under. Such a
-/// ledger is marked `"unsalted": true` and never yields a reference.
+/// Public filename namespace retained for on-disk compatibility only.
 pub const NO_SALT: &str = "no-salt:local-ledger-name";
+
+/// Preserve the historical local filename without using the namespace as
+/// a reference salt. This identifier must never resolve to a seed.
+fn local_ledger_stem(key: &str) -> String {
+    let name = format!("impeccable-seed:{NO_SALT}:{key}");
+    hex(&Sha256::digest(name.as_bytes())[..8])
+}
+
+// Neither public filename format is a transferable reference, even for
+// legacy files written without an explicit unsalted marker.
+fn is_local_stem(stem: &str, key: &str) -> bool {
+    stem == local_ledger_stem(key)
+        || stem == hex(&Sha256::digest(format!("impeccable-seed::{key}").as_bytes())[..8])
+}
 
 /// `<project>/.impeccable/questions/seeds`: one ledger file per seed key,
 /// named by the key's reference tag and holding the key itself.
@@ -212,6 +225,7 @@ fn ledger_key(path: &std::path::Path) -> Option<(String, bool)> {
 /// with no ledger takes `primary`; with no salt at all it gets an unsalted
 /// file and no reference.
 pub fn locate(project: &str, primary: Option<&str>, kept: &[String], key: &str) -> Located {
+    let primary = primary.filter(|s| !s.is_empty() && *s != NO_SALT);
     let dir = seeds_dir(project);
     let found = |path: std::path::PathBuf| -> Option<Located> {
         let (k, unsalted) = ledger_key(&path)?;
@@ -222,21 +236,23 @@ pub fn locate(project: &str, primary: Option<&str>, kept: &[String], key: &str) 
         // Unsalted when marked so, or when named by the no-salt tag (ledgers
         // written before the marker existed): such a name is a public hash
         // of the key, so it never becomes a reference.
-        let unsalted = unsalted || stem == tag(NO_SALT, key);
+        let unsalted = unsalted || is_local_stem(&stem, key);
         let reference = (!unsalted && is_hex(&stem, 16)).then(|| format!("seed:{}", stem));
         Some(Located { path, exists: true, reference })
     };
     let mut names: Vec<&str> = primary.into_iter().collect();
     for s in kept {
-        if !names.contains(&s.as_str()) {
+        if !s.is_empty() && s != NO_SALT && !names.contains(&s.as_str()) {
             names.push(s);
         }
     }
-    names.push(NO_SALT);
     for s in &names {
         if let Some(l) = found(dir.join(format!("{}.json", tag(s, key)))) {
             return l;
         }
+    }
+    if let Some(local) = found(dir.join(format!("{}.json", local_ledger_stem(key)))) {
+        return local;
     }
     if let Ok(entries) = std::fs::read_dir(&dir) {
         let mut paths: Vec<std::path::PathBuf> = entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect();
@@ -249,7 +265,7 @@ pub fn locate(project: &str, primary: Option<&str>, kept: &[String], key: &str) 
     }
     match primary {
         Some(s) => Located { path: dir.join(format!("{}.json", tag(s, key))), exists: false, reference: Some(reference(s, key)) },
-        None => Located { path: dir.join(format!("{}.json", tag(NO_SALT, key))), exists: false, reference: None },
+        None => Located { path: dir.join(format!("{}.json", local_ledger_stem(key))), exists: false, reference: None },
     }
 }
 
@@ -257,6 +273,7 @@ pub fn locate(project: &str, primary: Option<&str>, kept: &[String], key: &str) 
 /// ledger anywhere, so there is nothing to search; the key takes the primary
 /// salt (or, with none, an unsalted file and no reference).
 pub fn locate_fresh(project: &str, primary: Option<&str>, key: &str) -> Located {
+    let primary = primary.filter(|s| !s.is_empty() && *s != NO_SALT);
     let dir = seeds_dir(project);
     match primary {
         Some(s) => {
@@ -264,7 +281,7 @@ pub fn locate_fresh(project: &str, primary: Option<&str>, key: &str) -> Located 
             Located { exists: path.exists(), path, reference: Some(reference(s, key)) }
         }
         None => {
-            let path = dir.join(format!("{}.json", tag(NO_SALT, key)));
+            let path = dir.join(format!("{}.json", local_ledger_stem(key)));
             Located { exists: path.exists(), path, reference: None }
         }
     }
@@ -276,7 +293,7 @@ pub fn locate_fresh(project: &str, primary: Option<&str>, key: &str) -> Located 
 pub fn resolve(project: &str, reference: &str) -> Option<String> {
     let t = parse_reference(reference)?;
     match ledger_key(&seeds_dir(project).join(format!("{}.json", t)))? {
-        (k, false) if t != tag(NO_SALT, &k) => Some(k),
+        (k, false) if !is_local_stem(t, &k) => Some(k),
         _ => None,
     }
 }
@@ -386,18 +403,31 @@ mod tests {
     }
 
     #[test]
+    fn missing_and_reserved_names_cannot_mint_references() {
+        let project = temp("reserved-namespace");
+        let p = project.to_string_lossy();
+        let expected = locate_fresh(&p, None, "sample");
+        assert_eq!(expected.reference, None);
+        for invalid in ["", NO_SALT] {
+            assert_eq!(locate_fresh(&p, Some(invalid), "sample"), expected);
+            assert_eq!(locate(&p, Some(invalid), &[], "sample"), expected);
+        }
+    }
+
+    #[test]
     fn a_legacy_no_salt_ledger_never_yields_a_reference() {
         let project = temp("legacy-nosalt");
         let p = project.to_string_lossy().into_owned();
         let dir = seeds_dir(&p);
         std::fs::create_dir_all(&dir).unwrap();
         // Written by an earlier build: the no-salt name, no "unsalted" marker.
-        let legacy = dir.join(format!("{}.json", tag(NO_SALT, "k1")));
+        assert_eq!(local_ledger_stem("k1"), "224b7a9e412b17ad");
+        let legacy = dir.join(format!("{}.json", local_ledger_stem("k1")));
         std::fs::write(&legacy, r#"{"key":"k1"}"#).unwrap();
         let primary = random_hex32().expect("primary test salt");
         let l = locate(&p, Some(&primary), std::slice::from_ref(&primary), "k1");
         assert_eq!((l.exists, l.reference), (true, None), "found, but no committable reference");
-        assert_eq!(resolve(&p, &format!("seed:{}", tag(NO_SALT, "k1"))), None);
+        assert_eq!(resolve(&p, &format!("seed:{}", local_ledger_stem("k1"))), None);
         // A fresh key skips the search and takes the primary salt.
         let f = locate_fresh(&p, Some(&primary), "k2");
         assert_eq!((f.exists, f.reference), (false, Some(reference(&primary, "k2"))));

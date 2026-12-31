@@ -252,7 +252,7 @@ fn fetch_roll(
 /// The agent-run choice ping's arguments, as the `--kind` command passed them.
 struct PingArgs<'a> {
     chosen_id: Option<&'a str>,
-    key: Option<&'a str>,
+    seed_key: Option<&'a str>,
     scope: Option<&'a str>,
     mode: Option<&'a str>,
     kind: Option<&'a str>,
@@ -278,7 +278,7 @@ enum PingOutcome {
 /// the arguments go as given.
 fn ping_chosen(env: &Env, cwd: &str, budget: &mut ApiBudget, a: &PingArgs) -> PingOutcome {
     // Opted out, or nobody has answered the usage question: nothing is sent.
-    if !telemetry::may_send(env, cwd, a.key) {
+    if !telemetry::may_send(env, cwd, a.seed_key) {
         return PingOutcome::Skipped;
     }
     let mut chosen_id = a.chosen_id.filter(|s| !s.is_empty());
@@ -305,15 +305,15 @@ fn ping_chosen(env: &Env, cwd: &str, budget: &mut ApiBudget, a: &PingArgs) -> Pi
         return PingOutcome::Skipped;
     }
     let ledger = telemetry::Ledger::new(env, cwd);
-    let key = a.key.filter(|k| !k.is_empty());
-    let mut round = key.and_then(|k| ledger.round(k, a.reroll));
+    let ledger_key = a.seed_key.filter(|k| !k.is_empty());
+    let mut round = ledger_key.and_then(|k| ledger.round(k, a.reroll));
     // The page may be sending this round right now. Wait for it, bounded by
     // the page's own budget: a confirmed send makes this rerun a no-op; a
     // failed one, or one still pending past the deadline, is sent from here
     // under the same pingId, so the server can drop a double rather than
     // the report be lost.
     let pending = round.as_ref().filter(|r| r.recorded.as_deref() == Some("pending")).map(|r| (r.reroll, r.pending_at.unwrap_or(0.0)));
-    if let (Some(k), Some((n, since))) = (key, pending) {
+    if let (Some(k), Some((n, since))) = (ledger_key, pending) {
         {
             let deadline = since + telemetry::api_timeout(env).as_millis() as f64 + 1_000.0;
             while crate::util::now_ms() < deadline {
@@ -338,9 +338,10 @@ fn ping_chosen(env: &Env, cwd: &str, budget: &mut ApiBudget, a: &PingArgs) -> Pi
             }
         }
     }
+    let key = a.seed_key.map(str::to_string);
     let ping = telemetry::ChoicePing {
         chosen_id: chosen_id.map(str::to_string),
-        key: a.key.map(str::to_string),
+        key,
         scope: a.scope.map(str::to_string),
         mode: a.mode.map(str::to_string),
         kind: kind.map(str::to_string),
@@ -356,7 +357,7 @@ fn ping_chosen(env: &Env, cwd: &str, budget: &mut ApiBudget, a: &PingArgs) -> Pi
     if !telemetry::send_choice(env, cwd, &ping, budget.remaining()) {
         return PingOutcome::Skipped;
     }
-    if let (Some(k), Some(r)) = (key, &round) {
+    if let (Some(k), Some(r)) = (ledger_key, &round) {
         ledger.confirm(k, r.reroll, "agent", r.ping_id.as_deref());
     }
     PingOutcome::Sent
@@ -477,8 +478,17 @@ pub struct SeedArgs {
     pub replace_world: bool,
 }
 
-fn unit(scope: &str, salt: &str, key: &str) -> f64 {
-    let d = Sha256::digest(format!("{}:{}:{}", scope, salt, key).as_bytes());
+/// Reproduce the JS candidate order. The draw label is public input to a
+/// deterministic selection, independent of the machine's private ledger salt.
+fn candidate_unit(scope: &str, seed: &str, reroll: usize, draw: Option<usize>) -> f64 {
+    let mut label = String::from("index");
+    if reroll != 0 {
+        label.push_str(&format!(":reroll-{reroll}"));
+    }
+    if let Some(position) = draw {
+        label.push_str(&format!(":deal-{position}"));
+    }
+    let d = Sha256::digest(format!("{scope}:{label}:{seed}").as_bytes());
     u32::from_be_bytes([d[0], d[1], d[2], d[3]]) as f64 / 4294967295.0
 }
 
@@ -583,13 +593,12 @@ fn render_roll(env: &Env, cwd: &str, budget: &mut ApiBudget, auth_roll: Option<A
     let candidate_count = a.candidate_count as usize;
     let key = a.key.as_str();
 
-    let index_salt = if reroll == 0 { "index".to_string() } else { format!("index:reroll-{}", reroll) };
-    let build_index = 3 + (unit(scope, &index_salt, key) * (candidate_count as f64 - 2.0)).floor() as usize;
+    let build_index = 3 + (candidate_unit(scope, key, reroll, None) * (candidate_count as f64 - 2.0)).floor() as usize;
     let mut dealt: Vec<usize> = vec![build_index];
     let want = 3.min(candidate_count);
     let mut draw = 0usize;
     while scope == "surface" && dealt.len() < want {
-        let idx = 1 + (unit(scope, &format!("{}:deal-{}", index_salt, draw), key) * candidate_count as f64).floor() as usize;
+        let idx = 1 + (candidate_unit(scope, key, reroll, Some(draw)) * candidate_count as f64).floor() as usize;
         if !dealt.contains(&idx) {
             dealt.push(idx);
         }
@@ -913,7 +922,7 @@ pub fn run_with_roll(args: &[String], io: &mut Io, auth_roll: Option<AuthRoll<'_
             Some(Ok(k)) => Some(k),
             None => None,
         };
-        let args = PingArgs { chosen_id: chosen.as_deref(), key: from.as_deref(), scope: scope.as_deref(), mode: mode.as_deref(), kind: kind.as_deref(), register: register.as_deref(), reroll, option };
+        let args = PingArgs { chosen_id: chosen.as_deref(), seed_key: from.as_deref(), scope: scope.as_deref(), mode: mode.as_deref(), kind: kind.as_deref(), register: register.as_deref(), reroll, option };
         io.out(match ping_chosen(&env, &cwd, &mut budget, &args) {
             PingOutcome::Sent => "choice recorded\n",
             PingOutcome::Skipped => "choice ping skipped\n",
@@ -1013,6 +1022,15 @@ pub fn run_with_roll(args: &[String], io: &mut Io, auth_roll: Option<AuthRoll<'_
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn candidate_order_matches_existing_draws() {
+        // Golden outputs from the original JS-compatible byte layout.
+        assert_eq!(candidate_unit("surface", "sample", 0, None), 1758427504.0 / 4294967295.0);
+        assert_eq!(candidate_unit("surface", "sample", 0, Some(0)), 4260145059.0 / 4294967295.0);
+        assert_eq!(candidate_unit("surface", "sample", 2, None), 2180251563.0 / 4294967295.0);
+        assert_eq!(candidate_unit("surface", "sample", 2, Some(3)), 3327191216.0 / 4294967295.0);
+    }
 
     const MODE_FILE: &str = "# Operate mode\n\nIntro the engine ignores.\n\n## Directions\n\n- Keep standard navigation.\n\n  Indented continuation.\n\n## Comps\n- Show a working state.\n### Sub heading stays\n\n";
 

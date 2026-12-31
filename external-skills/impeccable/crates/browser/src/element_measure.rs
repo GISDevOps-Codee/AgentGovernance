@@ -479,7 +479,7 @@ fn measure_on_browser(
         .unwrap_or(DEFAULT_VIEWPORT);
     page.set_viewport(vp).map_err(|e| EngineError::new(e.message))?;
     if let Some(c) = credentials {
-        page.apply_origin_scoped_auth(url, &c.username, &c.password)
+        page.apply_origin_scoped_auth(url, &c.username, c.password().unwrap_or_default())
             .map_err(|e| EngineError::new(e.message))?;
     }
     page.goto(url, "networkidle0", NAV_TIMEOUT)
