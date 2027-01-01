@@ -175,6 +175,11 @@ pub fn parse_reference(v: &str) -> Option<&str> {
 /// Public filename namespace retained for on-disk compatibility only.
 pub const NO_SALT: &str = "no-salt:local-ledger-name";
 
+// Apply the same eligibility check to new and previously kept salts.
+fn usable_salt(value: &str) -> bool {
+    !value.is_empty() && value != NO_SALT
+}
+
 /// Preserve the historical local filename without using the namespace as
 /// a reference salt. This identifier must never resolve to a seed.
 fn local_ledger_stem(key: &str) -> String {
@@ -225,7 +230,7 @@ fn ledger_key(path: &std::path::Path) -> Option<(String, bool)> {
 /// with no ledger takes `primary`; with no salt at all it gets an unsalted
 /// file and no reference.
 pub fn locate(project: &str, primary: Option<&str>, kept: &[String], key: &str) -> Located {
-    let primary = primary.filter(|s| !s.is_empty() && *s != NO_SALT);
+    let primary = primary.filter(|s| usable_salt(s));
     let dir = seeds_dir(project);
     let found = |path: std::path::PathBuf| -> Option<Located> {
         let (k, unsalted) = ledger_key(&path)?;
@@ -242,7 +247,7 @@ pub fn locate(project: &str, primary: Option<&str>, kept: &[String], key: &str) 
     };
     let mut names: Vec<&str> = primary.into_iter().collect();
     for s in kept {
-        if !s.is_empty() && s != NO_SALT && !names.contains(&s.as_str()) {
+        if usable_salt(s) && !names.contains(&s.as_str()) {
             names.push(s);
         }
     }
@@ -273,7 +278,7 @@ pub fn locate(project: &str, primary: Option<&str>, kept: &[String], key: &str) 
 /// ledger anywhere, so there is nothing to search; the key takes the primary
 /// salt (or, with none, an unsalted file and no reference).
 pub fn locate_fresh(project: &str, primary: Option<&str>, key: &str) -> Located {
-    let primary = primary.filter(|s| !s.is_empty() && *s != NO_SALT);
+    let primary = primary.filter(|s| usable_salt(s));
     let dir = seeds_dir(project);
     match primary {
         Some(s) => {
@@ -403,15 +408,19 @@ mod tests {
     }
 
     #[test]
-    fn missing_and_reserved_names_cannot_mint_references() {
+    fn empty_and_reserved_names_are_ineligible_as_salts() {
+        assert!(!usable_salt(""));
+        assert!(!usable_salt(NO_SALT));
+        assert!(usable_salt(&random_hex32().expect("test salt")));
+    }
+
+    #[test]
+    fn missing_salt_keeps_both_locators_local() {
         let project = temp("reserved-namespace");
         let p = project.to_string_lossy();
         let expected = locate_fresh(&p, None, "sample");
         assert_eq!(expected.reference, None);
-        for invalid in ["", NO_SALT] {
-            assert_eq!(locate_fresh(&p, Some(invalid), "sample"), expected);
-            assert_eq!(locate(&p, Some(invalid), &[], "sample"), expected);
-        }
+        assert_eq!(locate(&p, None, &[], "sample"), expected);
     }
 
     #[test]
