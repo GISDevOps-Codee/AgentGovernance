@@ -8,6 +8,8 @@ import uuid
 import urllib.error
 import urllib.parse
 from datetime import datetime, timezone
+from html import escape
+from html.parser import HTMLParser
 from os import linesep
 from pathlib import Path
 
@@ -95,19 +97,61 @@ def _fetch_html(url: str) -> str:
     return safe_fetch_text(url)
 
 
+class _IngestHTMLParser(HTMLParser):
+    """Keep visible content for conversion, omitting script and style bodies."""
+
+    def __init__(self, *, keep_markup: bool):
+        super().__init__(convert_charrefs=True)
+        self.keep_markup = keep_markup
+        self.hidden = None
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if self.hidden:
+            return
+        if tag in ("script", "style"):
+            self.hidden = tag
+        else:
+            self.parts.append(self.get_starttag_text() if self.keep_markup else " ")
+
+    def handle_endtag(self, tag):
+        if self.hidden:
+            if tag == self.hidden:
+                self.hidden = None
+            return
+        self.parts.append(f"</{tag}>" if self.keep_markup else " ")
+
+    def handle_startendtag(self, tag, attrs):
+        if tag in ("script", "style"):
+            # HTML ignores the self-closing flag on these non-void elements.
+            self.handle_starttag(tag, attrs)
+        elif not self.hidden:
+            self.parts.append(self.get_starttag_text() if self.keep_markup else " ")
+
+    def handle_data(self, data):
+        if not self.hidden:
+            # Preserve literal angle brackets when Markdown conversion reparses HTML.
+            self.parts.append(escape(data, quote=False) if self.keep_markup else data)
+
+
 def _html_to_markdown(html: str, url: str) -> str:
-    """Convert HTML to clean markdown. Uses markdownify if available, else basic strip."""
-    # Always pre-strip script/style so their text content never leaks into output
-    html = re.sub(r"<script[^>]*>.*?</script>", "", html, flags=re.DOTALL | re.IGNORECASE)
-    html = re.sub(r"<style[^>]*>.*?</style>", "", html, flags=re.DOTALL | re.IGNORECASE)
+    """Convert visible HTML to Markdown or bounded plain text."""
     try:
         from markdownify import markdownify
-        return markdownify(html, heading_style="ATX", bullets="-", strip=["img"])
     except ImportError:
-        # Fallback: basic tag strip
-        text = re.sub(r"<[^>]+>", " ", html)
-        text = re.sub(r"\s+", " ", text).strip()
-        return text[:8000]
+        markdownify = None
+
+    parser = _IngestHTMLParser(keep_markup=markdownify is not None)
+    # Older HTMLParser releases only leave raw-text mode on a plain end
+    # tag. Normalize extra end-tag syntax without matching element bodies
+    # or longer names such as </scripture>.
+    html = re.sub(r"</(script|style)[ \t\r\n\f/][^>]*>", r"</\1>", html, flags=re.I | re.ASCII)
+    parser.feed(html)
+    parser.close()
+    content = "".join(parser.parts)
+    if markdownify is not None:
+        return markdownify(content, heading_style="ATX", bullets="-", strip=["img"])
+    return re.sub(r"\s+", " ", content).strip()[:8000]
 
 
 def _fetch_tweet(url: str, author: str | None, contributor: str | None) -> tuple[str, str]:
