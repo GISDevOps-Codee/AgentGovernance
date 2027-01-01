@@ -90,10 +90,13 @@ function advertisedHeads(url) {
   return ids.filter((id,i)=>types[i]==='commit');
 }
 
-// Reviewed fixture, Rust field and Graphify parser matches. Only range
+// Reviewed matches for exact file versions. Only range
 // scans honor this list. A different path, blob or reason needs fresh review.
 const accountSource = 'external-skills/impeccable/crates/account/src/';
 const reviewedFindings = new Map([
+  // Existing dry-run placeholder, signing variable, sort callback and report parameter.
+  ['external-skills/anthropic-skills/skills/claude-api/shared/user-profiles/profile_check.py',
+    ['bba3a939bc9078e815124e61a58182b366b83b56', 'key setting', 'literal key', 'provider credential']],
   // Graphify lookup keys, sort callbacks and lexical tokens.
   ['external-skills/graphify/graphify/extract.py', ['d4286d73966a52b46c8c3671b16db0fa255fdb5b', 'key setting', 'sensitive assignment']],
   ['external-skills/graphify/graphify/extractors/resolution.py', ['8e8681c96cd09e71b5af0c8b82cc331aaa79bd43', 'key setting', 'sensitive assignment']],
