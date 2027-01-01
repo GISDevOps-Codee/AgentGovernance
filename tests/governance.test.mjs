@@ -403,10 +403,11 @@ test('feature QA is required for feature edits, with a separate work item choice
     assert.deepEqual(resolveSelection(ranked,'Cancel').selected,[]);
     const checklist=renderChecklist(ranked);
     assert.match(checklist,/Document only/);
+    assert.match(checklist,/After delivering the QA document.*Yes or All.*verified QA document link/);
     assert.match(checklist,/Document \+ Ticket\/User Story/);
     const [skill]=loadSelectedSkillBodies(root,[qa]);
     for(const phrase of ['Not run','AC-01','QA-01','Document only','Document + Ticket/User Story',
-      'required fields','before retrying','creation unconfirmed','never authorize tracker activity']) {
+      'required fields','before retrying','creation unconfirmed','never authorize tracker activity','in direct response to this question','exact QA document link']) {
       assert.ok(skill.body.includes(phrase),phrase);
     }
   }
