@@ -90,10 +90,13 @@ function advertisedHeads(url) {
   return ids.filter((id,i)=>types[i]==='commit');
 }
 
-// PR #35: reviewed pre-existing fixture and Rust field matches. Only range
+// Reviewed fixture, Rust field and Graphify parser matches. Only range
 // scans honor this list. A different path, blob or reason needs fresh review.
 const accountSource = 'external-skills/impeccable/crates/account/src/';
 const reviewedFindings = new Map([
+  // Graphify lookup keys, sort callbacks and lexical tokens.
+  ['external-skills/graphify/graphify/extract.py', ['d4286d73966a52b46c8c3671b16db0fa255fdb5b', 'key setting', 'sensitive assignment']],
+  ['external-skills/graphify/graphify/extractors/resolution.py', ['8e8681c96cd09e71b5af0c8b82cc331aaa79bd43', 'key setting', 'sensitive assignment']],
   [accountSource+'lib.rs',   ['a91c1dae08c43f94d52c36b3b8c939acd579a7ce', 'sensitive assignment']],
   [accountSource+'store.rs', ['c0e04bcb9c41c9d502eb97ba3b75654825ac5147', 'sensitive assignment']],
   [accountSource+'repo.rs',  ['e2e01acae16b594bc23d7ae0e41e95c1893402d4', 'embedded credentials', 'key setting']],
