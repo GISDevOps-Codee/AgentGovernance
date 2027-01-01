@@ -76,6 +76,20 @@ test('installed hook scans outgoing history, redacts, fails closed and scopes ap
   assert.notEqual(check().status,0);
 });
 
+test('profile command review is limited to one file version and three categories',()=>{
+  const name='external-skills/anthropic-skills/skills/claude-api/shared/user-profiles/profile_check.py';
+  const id='bba3a939bc9078e815124e61a58182b366b83b56';
+  for (const reason of ['key setting','literal key','provider credential']) {
+    assert.ok(isReviewedFinding(name,id,reason));
+    assert.equal(isReviewedFinding(name+'.copy',id,reason),false);
+    assert.equal(isReviewedFinding(name,id.slice(0,12),reason),false);
+    assert.equal(isReviewedFinding(name,id.slice(0,-1)+'0',reason),false);
+  }
+  for (const reason of ['private key','sensitive assignment','new rule']) {
+    assert.equal(isReviewedFinding(name,id,reason),false);
+  }
+});
+
 test('Graphify review requires exact path, version and warning category',()=>{
   const cases=[
     ['external-skills/graphify/graphify/extract.py','d4286d73966a52b46c8c3671b16db0fa255fdb5b'],
