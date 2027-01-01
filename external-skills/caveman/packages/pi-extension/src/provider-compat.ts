@@ -45,6 +45,20 @@ export function piAiSupportsPromptCacheKeyMode(): boolean {
   return cachedPromptCacheKeyModeSupport;
 }
 
+// Only a parsed DNS name can select provider defaults. Keep dedicated API
+// endpoints exact and allow subdomains only for provider-wide domains.
+function providerHost(baseUrl: string): string {
+  try {
+    const url = new URL(baseUrl);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.hostname.toLowerCase();
+  } catch { /* the endpoint gate reports invalid URLs */ }
+  return "";
+}
+
+function belongsTo(host: string, domain: string): boolean {
+  return host === domain || host.endsWith("." + domain);
+}
+
 // Pi's pi-ai identity layer adds attribution headers from model.provider/baseUrl
 // below model.headers and optionsHeaders (dist/utils/identity.js), while
 // Models.applyAuth adds OpenCode's x-opencode-session into optionsHeaders below
@@ -55,14 +69,13 @@ export function unpreservedAttributionHeaders(
   model: SelectedModel, resolvedHeaders: Record<string, string | null> | undefined,
   sessionId: string | undefined, telemetryEnv = process.env.PI_TELEMETRY,
 ): string[] {
-  let host: string | undefined;
-  try { host = new URL(model.baseUrl).hostname; } catch { /* endpoint gate reports invalid URLs */ }
+  const host = providerHost(model.baseUrl);
   const telemetryDisabled = telemetryEnv !== undefined && !["1", "true", "yes"].includes(telemetryEnv.toLowerCase());
   const missing = new Set<string>();
 
   const identityHeaders: string[] = [];
   if (!telemetryDisabled) {
-    if (model.provider !== "openrouter" && model.baseUrl.includes("openrouter.ai")) {
+    if (model.provider !== "openrouter" && belongsTo(host, "openrouter.ai")) {
       identityHeaders.push("HTTP-Referer", "X-OpenRouter-Title", "X-OpenRouter-Categories");
     }
     if (model.provider !== "nvidia" && host === "integrate.api.nvidia.com") {
@@ -97,15 +110,13 @@ export function unpreservedAttributionHeaders(
 // api/anthropic-messages.ts getAnthropicCompat. Real SDK payload tests cover
 // this boundary so dependency updates cannot silently change semantics.
 // 1.6.0 changes carried here: supportsDeveloperRole on OpenAI Chat is OpenAI-only
-// (provider === "openai" || baseUrl includes "api.openai.com"); OpenAI Chat
+// (provider === "openai" || host === "api.openai.com"); OpenAI Chat
 // exposes promptCacheKeyMode so api.openai.com routes with prompt_cache_key
 // intact; Anthropic Messages enables supportsMessageThreads on api.anthropic.com.
 export function compatForRoutedModel(model: SelectedModel): SelectedModel["compat"] {
   const provider = model.provider;
-  const url = model.baseUrl;
-  let host = "";
-  try { host = new URL(url).hostname.toLowerCase(); } catch { /* invalid URL keeps empty host */ }
-  const openRouter = provider === "openrouter" || url.includes("openrouter.ai");
+  const host = providerHost(model.baseUrl);
+  const openRouter = provider === "openrouter" || belongsTo(host, "openrouter.ai");
   if (model.api === "openai-responses") {
     const explicit = model.compat as OpenAIResponsesCompat | undefined;
     return { ...explicit, sessionAffinityFormat: explicit?.sessionAffinityFormat ?? (openRouter ? "openrouter" : "openai") };
@@ -128,21 +139,21 @@ export function compatForRoutedModel(model: SelectedModel): SelectedModel["compa
   if (model.api !== "openai-completions") return model.compat;
 
   const explicit = model.compat as OpenAICompletionsCompat | undefined;
-  const zai = provider === "zai" || provider === "zai-coding-cn" || url.includes("api.z.ai") || url.includes("open.bigmodel.cn");
-  const together = provider === "together" || url.includes("api.together.ai") || url.includes("api.together.xyz");
-  const moonshot = provider === "moonshotai" || provider === "moonshotai-cn" || url.includes("api.moonshot.");
-  const cloudflareWorkers = provider === "cloudflare-workers-ai" || url.includes("api.cloudflare.com");
-  const cloudflareGateway = provider === "cloudflare-ai-gateway" || url.includes("gateway.ai.cloudflare.com");
-  const nvidia = provider === "nvidia" || url.includes("integrate.api.nvidia.com");
-  const antLing = provider === "ant-ling" || url.includes("api.ant-ling.com");
-  const grok = provider === "xai" || url.includes("api.x.ai");
-  const deepseek = provider === "deepseek" || url.toLowerCase().includes("deepseek.com");
+  const zai = provider === "zai" || provider === "zai-coding-cn" || host === "api.z.ai" || host === "open.bigmodel.cn";
+  const together = provider === "together" || host === "api.together.ai" || host === "api.together.xyz";
+  const moonshot = provider === "moonshotai" || provider === "moonshotai-cn" || host === "api.moonshot.ai" || host === "api.moonshot.cn";
+  const cloudflareWorkers = provider === "cloudflare-workers-ai" || host === "api.cloudflare.com";
+  const cloudflareGateway = provider === "cloudflare-ai-gateway" || host === "gateway.ai.cloudflare.com";
+  const nvidia = provider === "nvidia" || host === "integrate.api.nvidia.com";
+  const antLing = provider === "ant-ling" || host === "api.ant-ling.com";
+  const grok = provider === "xai" || host === "api.x.ai";
+  const deepseek = provider === "deepseek" || belongsTo(host, "deepseek.com");
   const isOpenAIHost = host === "api.openai.com";
   const isOpenAI = provider === "openai" || isOpenAIHost;
-  const nonStandard = nvidia || provider === "cerebras" || url.includes("cerebras.ai") || grok || together
-    || url.includes("chutes.ai") || deepseek || zai || moonshot
-    || provider === "opencode" || url.includes("opencode.ai") || cloudflareWorkers || cloudflareGateway || antLing;
-  const maxTokens = url.includes("chutes.ai") || deepseek || moonshot || cloudflareGateway || together || nvidia || antLing || zai;
+  const nonStandard = nvidia || provider === "cerebras" || belongsTo(host, "cerebras.ai") || grok || together
+    || belongsTo(host, "chutes.ai") || deepseek || zai || moonshot
+    || provider === "opencode" || belongsTo(host, "opencode.ai") || cloudflareWorkers || cloudflareGateway || antLing;
+  const maxTokens = belongsTo(host, "chutes.ai") || deepseek || moonshot || cloudflareGateway || together || nvidia || antLing || zai;
   return {
     ...explicit,
     supportsStore: explicit?.supportsStore ?? !nonStandard,
