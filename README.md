@@ -42,7 +42,10 @@ Everything in one place for managing AI-assisted engineering across repositories
 
 After an approved feature change, [Feature QA and Optional Work Item](local-skills/feature-qa/SKILL.md) writes a test plan in the target project, normally under `docs/qa/`. It maps acceptance criteria to repeatable checks and separates actual results from pending manual tests.
 
+After showing the document, the assistant asks whether to create a linked ticket or user story for this feature.
+
 - **Document only** is the default. No tracker is contacted.
+- **Yes** or **All** at this separate prompt selects one linked item. The assistant uses the configured type or asks for a missing choice. It verifies the QA document URL before submission and checks the saved link afterward. A local-only file needs an approved shareable link before submission.
 - **Document + Ticket/User Story** also creates one item through an authorized tracker integration. Specify the project and type, for example “Create a user story in Azure Boards project Orders.” The assistant returns the verified item link or explains what prevented creation.
 
 Choosing all governance skills does not authorize ticket creation. The host assistant runs this workflow during feature work. The catalog CLI only previews skill selection.

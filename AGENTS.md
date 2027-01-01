@@ -29,7 +29,7 @@ Pause before modifying files, running migrations, or refactoring, and display th
 > - Reply with **specific numbers, titles or slugs** (e.g., `2, 4`) to customize optional skills (mandatory skills remain locked and enforced).
 > - Reply **`All`** to apply every listed skill, **`None`** to skip optional skills only (mandatory `shared-foundation-governance` remains enforced), or **`Cancel`** to abort.
 
-For any stack, include `feature-qa` as required for new or changed features. After approval, apply it before completion even when optional skills are skipped. Default to **Document only**. Require separate opt-in for **Document + Ticket/User Story**.
+For new or changed features on any stack, require `feature-qa` even if optional skills are skipped. Deliver **Document only**, then ask separately. Yes or All here selects **Document + Ticket/User Story** with a verified QA link.
 
 ## 3. Execution & Enforcement Rules
 
