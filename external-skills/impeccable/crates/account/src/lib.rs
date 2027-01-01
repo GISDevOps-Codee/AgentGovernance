@@ -1098,8 +1098,8 @@ mod plain_run_tests {
         let (mut io4, cap4) = Io::captured("", account.home.clone(), env);
         assert!(already_signed_in(&mut io4, false));
         let err = String::from_utf8(cap4.stderr.borrow().clone()).unwrap();
-        assert!(err.contains("Already signed in"), "{err}");
-        assert!(err.contains("npx impeccable@latest login --force"), "{err}");
+        assert!(err.contains("Already signed in"), "missing signed-in notice");
+        assert!(err.contains("npx impeccable@latest login --force"), "missing forced login guidance");
         let _ = std::fs::remove_dir_all(&account.home);
     }
 
@@ -1151,10 +1151,10 @@ mod plain_run_tests {
         assert_eq!(outcome.revoke, RevokeOutcome::SkippedKeychainLocked);
         assert!(outcome.keychain_delete_skipped);
         let err = format_logout_stderr(&outcome);
-        assert!(err.contains("Signed out of"), "{err}");
+        assert!(err.contains("Signed out of"), "missing sign-out confirmation");
         assert!(
             err.contains("couldn't read or remove the Keychain copy"),
-            "expected explicit stderr note when Keychain read and delete are skipped: {err}"
+            "expected explicit stderr note when Keychain read and delete are skipped"
         );
         assert!(!store.recorded_state().unwrap().signed_in);
 
@@ -1201,11 +1201,11 @@ mod plain_run_tests {
         )
         .unwrap()
         .unwrap();
-        assert_eq!(revoked_token, "rt_file_fallback");
+        assert!(revoked_token == "rt_file_fallback", "expected revocation via file fallback");
         assert_eq!(outcome2.revoke, RevokeOutcome::Revoked);
         assert!(!outcome2.keychain_delete_skipped);
         let err2 = format_logout_stderr(&outcome2);
-        assert_eq!(err2, format!("Signed out of {}.\n", account.display_name()));
+        assert!(err2 == format!("Signed out of {}.\n", account.display_name()), "unexpected successful logout message");
         assert!(!store.recorded_state().unwrap().signed_in);
 
         // 3. Offline revoke failure + skipped Keychain delete: stderr clearly
@@ -1233,8 +1233,8 @@ mod plain_run_tests {
         assert_eq!(outcome3.revoke, RevokeOutcome::Failed);
         assert!(outcome3.keychain_delete_skipped);
         let err3 = format_logout_stderr(&outcome3);
-        assert!(err3.contains("couldn't reach the server to revoke"), "{err3}");
-        assert!(err3.contains("couldn't remove the Keychain copy"), "{err3}");
+        assert!(err3.contains("couldn't reach the server to revoke"), "missing failed revocation warning");
+        assert!(err3.contains("couldn't remove the Keychain copy"), "missing Keychain warning after failed revocation");
 
         // 4. Revoke succeeded via file copy, only Keychain delete was skipped:
         // stderr notes the leftover Keychain copy without claiming revoke failed.
@@ -1243,8 +1243,8 @@ mod plain_run_tests {
             revoke: RevokeOutcome::Revoked,
             keychain_delete_skipped: true,
         });
-        assert!(err4.contains("couldn't remove the Keychain copy"), "{err4}");
-        assert!(!err4.contains("wasn't revoked"), "{err4}");
+        assert!(err4.contains("couldn't remove the Keychain copy"), "missing Keychain warning after successful revocation");
+        assert!(!err4.contains("wasn't revoked"), "unexpected revocation failure warning");
 
         let _ = std::fs::remove_dir_all(&home);
     }
