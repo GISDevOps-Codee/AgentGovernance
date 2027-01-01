@@ -1,11 +1,11 @@
 {
-  "name": "Vite 8 + SvelteKit 2 + Svelte 5",
+  "name": "Vite 8 + SvelteKit 3 + Svelte 5",
   "config": {
     "files": ["src/app.html"],
     "insertBefore": "</body>",
     "commentSyntax": "html"
   },
-  "sourceFiles": ["src/app.html", "src/routes/+page.svelte", "src/routes/+layout.svelte", "svelte.config.js", "vite.config.js"],
+  "sourceFiles": ["src/app.html", "src/routes/+page.svelte", "src/routes/+layout.svelte", "vite.config.js"],
   "generatedFiles": [],
   "wrapCases": [
     {
