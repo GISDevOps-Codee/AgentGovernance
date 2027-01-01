@@ -90,7 +90,21 @@ function advertisedHeads(url) {
   return ids.filter((id,i)=>types[i]==='commit');
 }
 
-function review(updates, staged = false, destination = '') {
+// PR #35: reviewed pre-existing fixture and Rust field matches. Only range
+// scans honor this list. A different path, blob or reason needs fresh review.
+const accountSource = 'external-skills/impeccable/crates/account/src/';
+const reviewedFindings = new Map([
+  [accountSource+'lib.rs',   ['a91c1dae08c43f94d52c36b3b8c939acd579a7ce', 'sensitive assignment']],
+  [accountSource+'store.rs', ['c0e04bcb9c41c9d502eb97ba3b75654825ac5147', 'sensitive assignment']],
+  [accountSource+'repo.rs',  ['e2e01acae16b594bc23d7ae0e41e95c1893402d4', 'embedded credentials', 'key setting']],
+]);
+
+export function isReviewedFinding(name, id, reason) {
+  const entry = reviewedFindings.get(name);
+  return entry !== undefined && entry[0] === id && entry.includes(reason, 1);
+}
+
+function review(updates, staged = false, destination = '', range = false) {
   const paths = String(git(['config','--local','--get-all','agentgovernance.privatePath'],'',true))
     .split('\n').filter(Boolean).map(p => p.replace(/\/+$/,''));
   const objects = new Map(), issues = new Set();
@@ -139,7 +153,10 @@ function review(updates, staged = false, destination = '') {
   }
   inspectObjects([...objects.keys()],(id,data)=>{
     for (const name of objects.get(id)) {
-      for (const reason of inspect(name,data,paths)) note(id,name,reason);
+      for (const reason of inspect(name,data,paths)) {
+        if (range && isReviewedFinding(name,id,reason)) continue;
+        note(id,name,reason);
+      }
       if (tests.some(([,pattern])=>pattern.test(name))) note(id,name,'sensitive filename');
     }
   });
@@ -201,7 +218,7 @@ async function run() {
     });
   } else if (command==='range') updates=[{base:args[0],head:args[1],ref:'review'}];
   else if (!staged) throw Error('Unknown command');
-  const issues=review(updates,staged,destination);
+  const issues=review(updates,staged,destination,command==='range');
   if (!issues.length) return;
   const id=sha(JSON.stringify({updates,destination,issues,scanner:sha(fs.readFileSync(self))}));
   if (command==='pre-push' && !process.env.CI) {
