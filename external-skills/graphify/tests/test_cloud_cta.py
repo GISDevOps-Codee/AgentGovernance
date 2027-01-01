@@ -3,6 +3,7 @@ shown once per project (so CI, piped output, and the AI-assistant pipeline
 never see it, and repeat local builds stay quiet)."""
 import io
 import sys
+from urllib.parse import parse_qs, urlsplit
 
 from graphify import cli
 
@@ -33,11 +34,16 @@ def test_cta_prints_on_a_tty(tmp_path, monkeypatch):
     _clear_optout(monkeypatch)
     out = _run(tmp_path / "graphify-out", monkeypatch, tty=True)
     assert "Graphify Cloud" in out
-    assert "app.graphify.com" in out
-    # A1: drive to the free-plan signup, not /login, and carry per-spot UTMs.
-    assert "/signup" in out and "/login" not in out
-    assert "utm_source=cli" in out and "utm_campaign=oss" in out
-    assert "utm_content=post-run" in out
+    # Check the actual signup link and its own campaign parameters together.
+    [link] = [urlsplit(word) for word in out.split() if "://" in word]
+    assert link.scheme == "https"
+    assert link.netloc == "app.graphify.com"
+    assert link.path == "/signup"
+    assert "/login" not in out
+    params = parse_qs(link.query)
+    assert params["utm_source"] == ["cli"]
+    assert params["utm_campaign"] == ["oss"]
+    assert params["utm_content"] == ["post-run"]
     assert "no card" in out
 
 
