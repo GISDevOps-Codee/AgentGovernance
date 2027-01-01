@@ -2268,7 +2268,7 @@ mod release_gate_tests {
             );
             let cred_gone = !store.dir().join("credentials.json").exists();
             let _ = fs::remove_dir_all(&scratch);
-            assert!(sign_out_res.is_ok(), "file-backed sign-out under empty HOME failed: {sign_out_res:?}");
+            assert!(sign_out_res.is_ok(), "file-backed sign-out under empty HOME failed");
             assert!(cred_gone, "credentials.json must be removed");
             return;
         }
@@ -2328,7 +2328,7 @@ mod release_gate_tests {
                     Err(kc_err.clone())
                 },
             );
-            assert!(res.is_ok(), "file-backed sign_out must succeed when keychain is {label}: {res:?}");
+            assert!(res.is_ok(), "file-backed sign_out must succeed when keychain is {label}");
             assert!(!res.unwrap().keychain_delete_skipped);
             assert!(noninteractive_called, "best-effort noninteractive cleanup should run ({label})");
             assert!(!store.dir().join("credentials.json").exists());

@@ -670,7 +670,7 @@ mod tests {
         assert_eq!(repo_label("https://gitlab.com/group/sub/tool").as_deref(), Some("tool"));
         assert_eq!(repo_label("https://github.com"), None);
         let id = uuid();
-        assert!(id.len() == 36 && &id[14..15] == "4", "{id}");
+        assert!(id.len() == 36 && &id[14..15] == "4", "expected a UUID v4 repository identifier");
     }
 
     #[test]
