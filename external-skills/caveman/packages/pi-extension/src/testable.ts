@@ -5,3 +5,4 @@ export { HookBridge, promptDigest, resolveHookInvocations, taskContinuation, tas
 export { CodemodeClient, RecoveryClient, codemodeCallTimeoutMs, codemodePrefixArgs, resolveMcpBinary } from "./recovery.ts";
 export { ProviderRouter } from "./provider.ts";
 export { shrinkToolResult } from "./tool-output.ts";
+export { compatForRoutedModel, unpreservedAttributionHeaders } from "./provider-compat.ts";
