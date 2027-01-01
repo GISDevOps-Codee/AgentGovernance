@@ -470,7 +470,7 @@ export function renderChecklist(checklistItems) {
     '> - Reply **`All`** to apply every listed skill, **`None`** to skip optional skills only (mandatory `shared-foundation-governance` remains enforced), or **`Cancel`** to abort.'
   );
   if (checklistItems.some(item => item.name === 'feature-qa')) {
-    lines.push('>', '> QA output defaults to **Document only**. Choose **Document + Ticket/User Story** separately to create a work item.');
+    lines.push('>', '> After delivering the QA document, ask separately about **Document + Ticket/User Story**. Default to **Document only**. Yes or All at that later prompt creates one item with a verified QA document link.');
   }
   return lines.join('\n');
 }
