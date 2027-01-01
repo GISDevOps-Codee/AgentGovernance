@@ -97,6 +97,47 @@ def _is_dart_generic_declaration(text: str, match: re.Match) -> bool:
     return False
 
 
+_DART_COMMENT_OR_QUOTE = re.compile(r"""//|/\*|['"]""")
+
+
+def _strip_dart_comments(source: str) -> str:
+    """Walk each literal once, keeping source line numbers for the extractor."""
+    parts = []
+    cursor = kept_from = 0
+    size = len(source)
+    while match := _DART_COMMENT_OR_QUOTE.search(source, cursor):
+        start = match.start()
+        marker = match.group()
+        cursor = match.end()
+        if marker == "//":
+            end = source.find("\n", cursor)
+            cursor = size if end < 0 else end
+        elif marker == "/*":
+            end = source.find("*/", cursor)
+            cursor = size if end < 0 else end + 2
+        else:
+            # A raw literal treats backslashes as ordinary characters.
+            raw = start > 0 and source[start - 1] == "r" and (
+                start == 1 or not (source[start - 2].isalnum() or source[start - 2] in "_$")
+            )
+            delimiter = marker * 3 if source.startswith(marker * 3, start) else marker
+            cursor = start + len(delimiter)
+            while cursor < size:
+                if source.startswith(delimiter, cursor):
+                    cursor += len(delimiter)
+                    break
+                if len(delimiter) == 1 and source[cursor] == "\n":
+                    break
+                cursor += 2 if not raw and source[cursor] == "\\" else 1
+            continue
+
+        parts.append(source[kept_from:start])
+        parts.append("\n" * source.count("\n", start, cursor))
+        kept_from = cursor
+    parts.append(source[kept_from:])
+    return "".join(parts)
+
+
 def extract_dart(path: Path) -> dict:
     """Extract classes, mixins, functions, imports, generic calls, and annotations from a .dart file using regex."""
     try:
@@ -104,27 +145,7 @@ def extract_dart(path: Path) -> dict:
     except OSError:
         return {"error": f"cannot read {path}"}
 
-    # Remove inline and multi-line comments while leaving string literals untouched to prevent stripping URLs/paths inside strings
-    comment_string_pattern = re.compile(
-        r'"""(?:\\.|[\s\S])*?"""'
-        r"|'''(?:\\.|[\s\S])*?'''"
-        r'|"(?:\\.|[^"\\])*"'
-        r"|'(?:\\.|[^'\\])*'"
-        r"|/\*[\s\S]*?\*/"
-        r"|//[^\n]*"
-    )
-    def _comment_replace(match: re.Match) -> str:
-        token = match.group(0)
-        if token.startswith("/"):
-            # Blank to the SAME number of newlines the comment spanned, not
-            # to an empty string: every offset computed against src_clean
-            # below (including every source_location line number) is only
-            # valid if src_clean's line count tracks the original file's.
-            # Deleting a multi-line comment outright shifted every later
-            # line number up by the comment's own height (#3365).
-            return "\n" * token.count("\n")
-        return token
-    src_clean = comment_string_pattern.sub(_comment_replace, src)
+    src_clean = _strip_dart_comments(src)
 
     def _line_at(offset: int) -> int:
         return src_clean[:offset].count("\n") + 1
