@@ -222,10 +222,18 @@ SKIP_HEADERS = {"host", "content-length", "connection", "transfer-encoding", "ac
                 "keep-alive", "te", "upgrade", "proxy-authorization", "proxy-connection"}
 QUIET, TIMEOUT = 1.0, 600
 APPROVED = globals().get("APPROVED", False)  # set by Claude Code when it starts a send the user approved
-INSTALL = re.compile(r"([\w./-]*/)?(py(thon[\d.]*)? -m )?(pip[\d.]*|uv( pip| tool)?|poetry|pipx|pipenv|pdm|rye|pixi|conda|mamba|npm|pnpm|yarn|bun|"
-                     r"deno|bundle|gem|go( mod)?|cargo|composer|dotnet|mvnw?)( -[\w=./-]+( [\w./-]+)?)* (install|add|ci|sync|"
-                     r"download|restore|fetch|get|require)\b(?:[^;&|\n$`<>'\"]|'[^'\n]*'|\"[^\"$`\\\n]*\")*")
-UNWATCHED = re.compile(r"(?<![\w.])(?i:py(?:thon|py)?)[\d.]*(?: -[WX] ?\S+| --[\w-]+(?: \w+)?| -\w+)* (-[a-zA-Z]*[IES]\w*\b|\$)|\$\(|`|[\w-]\$[\w{]|\b(PYTHONPATH|NODE_OPTIONS)=(?!\$(\2\b|\{\2\}))|\bPROFILE_CHECK_(WATCH|URL|"
+INSTALL_TOOL = re.compile(
+    r"([\w./-]*/)?(py(thon[\d.]*)? -m )?(pip[\d.]*|uv( pip| tool)?|poetry|pipx|pipenv|pdm|rye|pixi|conda|mamba|npm|pnpm|yarn|bun|"
+    r"deno|bundle|gem|go( mod)?|cargo|composer|dotnet|mvnw?) "
+)
+INSTALL_OPTION = re.compile(r"-[\w=./-]+ ")
+INSTALL_VALUE = re.compile(r"[\w./-]+ ")
+INSTALL_ACTION = re.compile(r"(install|add|ci|sync|download|restore|fetch|get|require)\b")
+INSTALL_ARGS = re.compile(r"""(?:[^;&|\n$`<>'"]|'[^'\n]*'|"[^"$`\\\n]*")*""")
+PYTHON_START = re.compile(r"(?<![\w.])(?i:py(?:thon|py)?)[\d.]* ")
+PYTHON_BLOCKED = re.compile(r"-[a-zA-Z]*[IES]\w*\b|\$")
+PYTHON_OPTIONS = (re.compile(r"-[WX] ?\S+ "), re.compile(r"--[\w-]+(?: \w+)? "), re.compile(r"-\w+ "))
+UNWATCHED = re.compile(r"\$\(|`|[\w-]\$[\w{]|\b(PYTHONPATH|NODE_OPTIONS)=(?!\$(\1\b|\{\1\}))|\bPROFILE_CHECK_(WATCH|URL|"
                        r"SPOOF|OWN_KEY|CLOUD_KEY|CASE|ID_\w+|WORD_\w+)=|(?i:\b\w*(https?|all|no|use_env)_proxy)=|"
                        r"(?<![\w.-])env -|--noproxy|(?<![\w.-])(unset|export -n)\s")
 UNWATCHED_HELP = ("python -I, -E or -S, env with an option, --noproxy, unset, $(...) or backticks, or setting a proxy variable or one of the script's own can turn off the "
@@ -254,8 +262,47 @@ def say(text=""):
         pass
 
 
+def install_command(line):
+    """Check one install command without repeatedly repartitioning options."""
+    tool = INSTALL_TOOL.match(line)
+    if not tool:
+        return False
+    pos = tool.end()
+    while True:
+        action = INSTALL_ACTION.match(line, pos)
+        if action:
+            return INSTALL_ARGS.fullmatch(line, action.end()) is not None
+        option = INSTALL_OPTION.match(line, pos)
+        if not option:
+            return False
+        pos = option.end()
+        # Prefer an action or another option over an optional argument.
+        if not INSTALL_OPTION.match(line, pos) and not INSTALL_ACTION.match(line, pos):
+            value = INSTALL_VALUE.match(line, pos)
+            if value:
+                pos = value.end()
+
+
 def unwatched(command):
-    return UNWATCHED.search(re.sub(r"[ \t]+", " ", re.sub(r"['\"\\]", "", command)))
+    line = re.sub(r"[ \t]+", " ", re.sub(r"['\"\\]", "", command))
+    if UNWATCHED.search(line):
+        return True
+    # A warning or interpreter option may consume the following word.
+    # Explore both interpretations but process each position only once.
+    pending = [start.end() for start in PYTHON_START.finditer(line)]
+    seen = set()
+    while pending:
+        pos = pending.pop()
+        if pos in seen:
+            continue
+        seen.add(pos)
+        if PYTHON_BLOCKED.match(line, pos):
+            return True
+        for pattern in PYTHON_OPTIONS:
+            option = pattern.match(line, pos)
+            if option:
+                pending.append(option.end())
+    return False
 
 
 def many(number, noun):
@@ -1381,7 +1428,7 @@ def run_one(plan, state, args):
     online = args[:1] == ["--install"]
     words = args[online:][args[online:][:1] == ["--"]:] or sys.exit("run needs a command")
     line = words[0] if len(words) == 1 else shlex.join(words)
-    if online and not INSTALL.fullmatch(line):
+    if online and not install_command(line):
         sys.exit("--install takes one package install command")
     if unwatched(line):
         sys.exit(UNWATCHED_HELP)
