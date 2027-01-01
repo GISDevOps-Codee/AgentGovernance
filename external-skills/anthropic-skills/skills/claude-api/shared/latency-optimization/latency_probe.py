@@ -951,9 +951,9 @@ def main(argv=None):
     print("plan: %d capture(s) x (%d warm-up + %d timed) = %d request(s) to %s (from %s)"
           % (len(captures), args.warmup, args.runs, per * len(captures), plain_url(args.base_url), url_from))
     for label, (path, body, betas, version) in zip("AB", captures):
-        print("  %s: %s  model=%s max_tokens=%s betas=%s version=%s (stream forced on%s)"
+        print("  %s: %s  model=%s max_tokens=%s beta_count=%d version=%s (stream forced on%s)"
               % (label, printable(path, 300), printable(body.get("model"), 100), printable(body.get("max_tokens"), 20),
-                 ",".join(printable(b, 80) for b in betas) or "-", printable(version, 80),
+                 len(betas), printable(version, 80),
                  "; sent cold: a new line near the start of each request's prompt" if label in args.fresh else ""))
     print("  credentials: %s" % source)
     if len({c[3] for c in captures}) > 1:
