@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { inspect } from '../scripts/publication-guard.mjs';
+import { inspect, isReviewedFinding } from '../scripts/publication-guard.mjs';
 import { governanceMode } from '../scripts/governance-mode.mjs';
 
 const guard = fileURLToPath(new URL('../scripts/publication-guard.mjs',import.meta.url));
@@ -74,4 +74,49 @@ test('installed hook scans outgoing history, redacts, fails closed and scopes ap
   const pending=JSON.parse(fs.readFileSync(file+'.pending'));
   fs.writeFileSync(file+'.approved',JSON.stringify({...pending,expires:0}));
   assert.notEqual(check().status,0);
+});
+
+test('account review binds each reason to its exact path and full blob ID',()=>{
+  const dir='external-skills/impeccable/crates/account/src/';
+  const cases=[
+    ['lib.rs','a91c1dae08c43f94d52c36b3b8c939acd579a7ce','sensitive assignment'],
+    ['store.rs','c0e04bcb9c41c9d502eb97ba3b75654825ac5147','sensitive assignment'],
+    ['repo.rs','e2e01acae16b594bc23d7ae0e41e95c1893402d4','embedded credentials'],
+    ['repo.rs','e2e01acae16b594bc23d7ae0e41e95c1893402d4','key setting'],
+  ];
+  for (const [file,id,reason] of cases) {
+    const name=dir+file;
+    assert.ok(isReviewedFinding(name,id,reason));
+    assert.equal(isReviewedFinding(name,id.slice(0,12),reason),false);
+    assert.equal(isReviewedFinding(name,id.slice(0,-1)+'0',reason),false);
+    assert.equal(isReviewedFinding(name+'.copy',id,reason),false);
+    assert.equal(isReviewedFinding(name,id,'sensitive path'),false);
+    assert.equal(isReviewedFinding(name,id,'new rule'),false);
+  }
+});
+
+test('range scan still blocks a new value at a reviewed path even after removal',t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'guard-range-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const git=(...args)=>{
+    const r=spawnSync('git',args,{cwd:dir,encoding:'utf8'});
+    assert.equal(r.status,0,r.stderr);
+    return r.stdout.trim();
+  };
+  git('init','-q');
+  git('config','user.name','Test');
+  git('config','user.email','test@example.invalid');
+  git('commit','--allow-empty','-qm','base');
+  const base=git('rev-parse','HEAD');
+  const file='external-skills/impeccable/crates/account/src/lib.rs';
+  fs.mkdirSync(path.dirname(path.join(dir,file)),{recursive:true});
+  for (const text of ['pass'+'word: '+fake,'clean']) {
+    fs.writeFileSync(path.join(dir,file),text);
+    git('add',file);
+    git('commit','-qm','fixture');
+  }
+  const r=spawnSync(process.execPath,[guard,'range',base,git('rev-parse','HEAD')],{cwd:dir,encoding:'utf8'});
+  assert.equal(r.status,1);
+  assert.ok(r.stderr.includes(file) && r.stderr.includes('sensitive assignment'));
+  assert.ok(!r.stderr.includes(fake));
 });
