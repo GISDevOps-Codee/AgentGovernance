@@ -4,6 +4,7 @@ import sys
 import textwrap
 from pathlib import Path
 
+from graphify.extractors.dart import _strip_dart_comments
 from graphify.extract import extract_dart, _make_id, _file_stem
 
 
@@ -661,6 +662,26 @@ class TestDart(unittest.TestCase):
         self.assertEqual(loc_by_label["add"], "L10")
         # The file node itself has no single line, unlike every other extractor.
         self.assertIsNone(loc_by_label["sample.dart"])
+
+    def test_comment_markers_in_multiline_strings_are_preserved(self):
+        for quote in ("'", '"'):
+            delimiter = quote * 3
+            literal = delimiter + "https://example.test/\n/* keep */ " + "\\" + delimiter + " // keep" + delimiter
+            source = literal + " // remove\n/* remove\nthis */class Next {}"
+            with self.subTest(quote=quote):
+                self.assertEqual(_strip_dart_comments(source), literal + " \n\nclass Next {}")
+
+    def test_raw_string_can_end_after_a_backslash(self):
+        literal = "r'path\\'"
+        self.assertEqual(_strip_dart_comments(literal + "// remove\nnext"), literal + "\nnext")
+
+    def test_unterminated_multiline_literal_preserves_remaining_text(self):
+        for quote in ("'", '"'):
+            source = quote * 3 + "\\" * 50000 + "\n// literal text"
+            self.assertEqual(_strip_dart_comments(source), source)
+
+    def test_unterminated_comment_preserves_line_count(self):
+        self.assertEqual(_strip_dart_comments("class A {}\n/* unfinished\ncomment"), "class A {}\n\n")
 
     def test_source_location_survives_a_leading_multiline_comment(self):
         """#3365 trap: blanking a comment must preserve its newline count, or
