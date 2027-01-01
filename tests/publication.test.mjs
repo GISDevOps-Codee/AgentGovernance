@@ -76,6 +76,20 @@ test('installed hook scans outgoing history, redacts, fails closed and scopes ap
   assert.notEqual(check().status,0);
 });
 
+test('latency preview review only covers the two existing categories on the verified blob',()=>{
+  const name='external-skills/anthropic-skills/skills/claude-api/shared/latency-optimization/latency_probe.py';
+  const id='55301282307891415795342eec4135c71f2e48a5';
+  for (const reason of ['embedded credentials','sensitive assignment']) {
+    assert.ok(isReviewedFinding(name,id,reason));
+    assert.equal(isReviewedFinding(name+'.copy',id,reason),false);
+    assert.equal(isReviewedFinding(name,id.slice(0,12),reason),false);
+    assert.equal(isReviewedFinding(name,id.slice(0,-1)+'0',reason),false);
+  }
+  for (const reason of ['provider credential','private key','new rule']) {
+    assert.equal(isReviewedFinding(name,id,reason),false);
+  }
+});
+
 test('profile command review is limited to one file version and three categories',()=>{
   const name='external-skills/anthropic-skills/skills/claude-api/shared/user-profiles/profile_check.py';
   const id='bba3a939bc9078e815124e61a58182b366b83b56';

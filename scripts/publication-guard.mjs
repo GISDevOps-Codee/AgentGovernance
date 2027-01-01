@@ -94,6 +94,9 @@ function advertisedHeads(url) {
 // scans honor this list. A different path, blob or reason needs fresh review.
 const accountSource = 'external-skills/impeccable/crates/account/src/';
 const reviewedFindings = new Map([
+  // Existing proxy syntax example, comments and runtime credential references.
+  ['external-skills/anthropic-skills/skills/claude-api/shared/latency-optimization/latency_probe.py',
+    ['55301282307891415795342eec4135c71f2e48a5', 'embedded credentials', 'sensitive assignment']],
   // Existing dry-run placeholder, signing variable, sort callback and report parameter.
   ['external-skills/anthropic-skills/skills/claude-api/shared/user-profiles/profile_check.py',
     ['bba3a939bc9078e815124e61a58182b366b83b56', 'key setting', 'literal key', 'provider credential']],
