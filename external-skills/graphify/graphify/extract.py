@@ -118,7 +118,7 @@ from graphify.extractors.resolution import (  # noqa: E402,F401
     _DECLDEF_HEADER_SUFFIXES,
     _DECLDEF_IMPL_SUFFIXES,
     _EXPORT_CONDITION_PRIORITY,
-    _HTML_SCRIPT_TAG_RE,
+    _script_regions,
     _JS_INDEX_FILES,
     _JS_PRIMITIVE_TYPES,
     _JS_RESOLVE_EXTS,
@@ -129,7 +129,6 @@ from graphify.extractors.resolution import (  # noqa: E402,F401
     _TSCONFIG_ALIAS_CACHE,
     _TSCONFIG_BASEURL_CACHE,
     _VUE_SCRIPT_LANG_RE,
-    _VUE_SCRIPT_RE,
     _WORKSPACE_MANIFEST_NAMES,
     _WORKSPACE_ROOT_DIR_CACHE,
     _GO_MODULE_DIR_CACHE,
@@ -3066,14 +3065,13 @@ def extract_svelte(path: Path) -> dict:
         # a script body the grammar still cannot parse. An import both passes
         # resolve yields the same (source, target, relation) edge twice, which
         # build.dedupe_edges collapses — same as the Astro path (#3902).
-        script_re = _re.compile(
-            r"<script\b[^>]*>([\s\S]*?)</script\s*>", _re.IGNORECASE
-        )
         static_import_re = _re.compile(
             r"""import\s+(?:[^'"`;]+?\s+from\s+)?['"]([^'"]+)['"]"""
         )
-        for script_match in script_re.finditer(src):
-            script_body = script_match.group(1)
+        for attrs, start, end in _script_regions(src):
+            if _NON_JS_SCRIPT_TYPE_RE.search(attrs):
+                continue
+            script_body = src[start:end]
             for m in static_import_re.finditer(script_body):
                 raw = m.group(1)
                 if not raw:
@@ -3088,7 +3086,6 @@ def extract_svelte(path: Path) -> dict:
 
 
 _ASTRO_FRONTMATTER_RE = re.compile(r"\A\s*---[^\S\r\n]*\r?\n([\s\S]*?)\r?\n---")
-_ASTRO_SCRIPT_RE = _HTML_SCRIPT_TAG_RE
 _ASTRO_NON_JS_TYPE_RE = _NON_JS_SCRIPT_TYPE_RE
 
 
@@ -3104,9 +3101,9 @@ def _astro_mask_non_script(src: str) -> str:
     fm = _ASTRO_FRONTMATTER_RE.match(src)
     if fm:
         keep.append((fm.start(1), fm.end(1)))
-    for m in _ASTRO_SCRIPT_RE.finditer(src, fm.end() if fm else 0):
-        if not _ASTRO_NON_JS_TYPE_RE.search(m.group(1)):
-            keep.append((m.start(2), m.end(2)))
+    for attrs, start, end in _script_regions(src, fm.end() if fm else 0):
+        if not _ASTRO_NON_JS_TYPE_RE.search(attrs):
+            keep.append((start, end))
     chars = [c if c in "\r\n" else " " for c in src]
     for start, end in keep:
         chars[start:end] = src[start:end]
@@ -3167,9 +3164,6 @@ def extract_astro(path: Path) -> dict:
         frontmatter_re = _re.compile(
             r"\A\s*---\s*\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|\Z)"
         )
-        script_re = _re.compile(
-            r"<script\b[^>]*>([\s\S]*?)</script\s*>", _re.IGNORECASE
-        )
         static_import_re = _re.compile(
             r"""import\s+(?:[^'"`;]+?\s+from\s+)?['"]([^'"]+)['"]"""
         )
@@ -3177,8 +3171,9 @@ def extract_astro(path: Path) -> dict:
         fm = frontmatter_re.search(src)
         if fm:
             regions.append(fm.group(1))
-        for script_match in script_re.finditer(src):
-            regions.append(script_match.group(1))
+        for attrs, start, end in _script_regions(src, fm.end() if fm else 0):
+            if not _NON_JS_SCRIPT_TYPE_RE.search(attrs):
+                regions.append(src[start:end])
         for region in regions:
             for m in static_import_re.finditer(region):
                 raw = m.group(1)
@@ -3199,7 +3194,6 @@ def extract_astro(path: Path) -> dict:
 # grammar can read — markup and output expressions are not, so a `.ejs` file fed
 # whole to the JS grammar is one top-level ERROR that loses every symbol (the
 # `.svelte` lesson of #3928).
-_EJS_SCRIPT_TAG_RE = _HTML_SCRIPT_TAG_RE
 _EJS_INCLUDE_RE = re.compile(
     r"""<%(?:_|[-=])?\s*include\s*\(\s*['"]([^'"]+)['"]"""
 )
@@ -3219,10 +3213,10 @@ def _ejs_mask_non_script(src: str) -> str:
     keep = bytearray(n)        # 1 where the character is JS we want to parse
     neutralize = bytearray(n)  # 1 inside an output tag that sits in kept JS
 
-    for m in _EJS_SCRIPT_TAG_RE.finditer(src):
-        if _NON_JS_SCRIPT_TYPE_RE.search(m.group(1)):
+    for attrs, start, end in _script_regions(src):
+        if _NON_JS_SCRIPT_TYPE_RE.search(attrs):
             continue
-        for p in range(m.start(2), m.end(2)):
+        for p in range(start, end):
             keep[p] = 1
 
     i = 0
@@ -4967,12 +4961,6 @@ def extract_scala(path: Path) -> dict:
     return _extract_generic(path, _SCALA_CONFIG)
 
 
-_PHP_SCRIPT_RE = re.compile(
-    r"<script\b(?:\"[^\"]*\"|'[^']*'|[^>\"'])*>([\s\S]*?)</script\s*>",
-    re.IGNORECASE,
-)
-
-
 def _php_mask_to_script_blocks(src: str) -> tuple[str, bool]:
     """Blank everything outside inline ``<script>`` bodies, keeping line numbers.
 
@@ -4992,12 +4980,11 @@ def _php_mask_to_script_blocks(src: str) -> tuple[str, bool]:
     out: list[str] = []
     pos = 0
     had_script = False
-    for m in _PHP_SCRIPT_RE.finditer(src):
+    for _, start, end in _script_regions(src):
         had_script = True
-        out.append(_blank(src[pos:m.start(1)]))  # everything up to and including <script ...>
-        out.append(m.group(1))                    # script body, verbatim
-        out.append(_blank(src[m.end(1):m.end()]))  # </script> and any trailing part of the match
-        pos = m.end()
+        out.append(_blank(src[pos:start]))
+        out.append(src[start:end])
+        pos = end
     if not had_script:
         return src, False
     out.append(_blank(src[pos:]))
