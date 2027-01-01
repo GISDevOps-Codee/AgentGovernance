@@ -1093,10 +1093,43 @@ def _resolve_lua_import_target(raw_module: str, str_path: str) -> str:
             probe = probe.parent
     return _make_id(raw_module)
 
-_VUE_SCRIPT_RE = re.compile(
-    r"""(<script\b(?:"[^"]*"|'[^']*'|[^>"'])*>)([\s\S]*?)(</script\s*>)""",
-    re.IGNORECASE,
-)
+
+_SCRIPT_OPEN = re.compile(r"<script(?=[ \t\r\n\f/>])", re.I | re.ASCII)
+_SCRIPT_CLOSE = re.compile(r"</script(?=[ \t\r\n\f/>])", re.I | re.ASCII)
+
+
+def _tag_end(src: str, pos: int) -> int:
+    """Return the exclusive end of a tag, ignoring quoted delimiters."""
+    while pos < len(src):
+        char = src[pos]
+        if char in ("'", '"'):
+            pos = src.find(char, pos + 1)
+            if pos < 0:
+                return -1
+        elif char == ">":
+            return pos + 1
+        pos += 1
+    return -1
+
+
+def _script_regions(src: str, pos: int = 0) -> Iterable[tuple[str, int, int]]:
+    """Yield attributes and original body spans for complete script blocks.
+
+    Mixed templates need source offsets, not reserialized HTML. Consume each
+    tag once and leave script contents untouched. This is not a sanitizer.
+    """
+    while opening := _SCRIPT_OPEN.search(src, pos):
+        start = _tag_end(src, opening.end())
+        if start < 0:
+            return
+        closing = _SCRIPT_CLOSE.search(src, start)
+        if closing is None:
+            return
+        pos = _tag_end(src, closing.end())
+        if pos < 0:
+            return
+        yield src[opening.end():start - 1], start, closing.start()
+
 
 _VUE_SCRIPT_LANG_RE = re.compile(
     r"""\blang\s*=\s*['"]?([A-Za-z]+)['"]?""", re.IGNORECASE
@@ -1115,26 +1148,21 @@ def _vue_mask_non_script(src: str) -> tuple[str, str | None]:
     out: list[str] = []
     pos = 0
     lang: str | None = None
-    for m in _VUE_SCRIPT_RE.finditer(src):
-        out.append(_blank(src[pos:m.start()]))  # markup/style before this block
-        out.append(_blank(m.group(1)))           # <script …> open tag
-        out.append(m.group(2))                   # script body, verbatim
-        out.append(_blank(m.group(3)))           # </script> close tag
-        pos = m.end()
+    for attrs, start, end in _script_regions(src):
+        out.append(_blank(src[pos:start]))
+        out.append(src[start:end])
+        pos = end
         if lang is None:
-            lang_m = _VUE_SCRIPT_LANG_RE.search(m.group(1))
+            lang_m = _VUE_SCRIPT_LANG_RE.search(attrs)
             if lang_m:
                 lang = lang_m.group(1).lower()
     out.append(_blank(src[pos:]))
     return "".join(out), lang
 
 
-_HTML_SCRIPT_TAG_RE = re.compile(
-    r"<script\b((?:\"[^\"]*\"|'[^']*'|[^>\"'])*)>([\s\S]*?)</script\s*>",
-    re.IGNORECASE,
-)
+# Do not backtrack into whitespace or the opening quote when a JS type matches.
 _NON_JS_SCRIPT_TYPE_RE = re.compile(
-    r"""\btype\s*=\s*["']?(?!module\b|text/javascript\b|application/javascript\b)""",
+    r"""\btype\s*=\s*+["']?+(?!module\b|text/javascript\b|application/javascript\b)""",
     re.IGNORECASE,
 )
 
@@ -1151,10 +1179,9 @@ def _svelte_mask_non_script(src: str) -> tuple[str, str | None]:
     """
     chars = [c if c in "\r\n" else " " for c in src]
     lang: str | None = None
-    for m in _HTML_SCRIPT_TAG_RE.finditer(src):
-        if _NON_JS_SCRIPT_TYPE_RE.search(m.group(1)):
+    for attrs, start, end in _script_regions(src):
+        if _NON_JS_SCRIPT_TYPE_RE.search(attrs):
             continue
-        start, end = m.start(2), m.end(2)
         chars[start:end] = src[start:end]
         # Terminate the region in place of the closing `</script`, so two scripts
         # on one line don't run together. U+2028 is a JS line terminator, so it
@@ -1164,7 +1191,7 @@ def _svelte_mask_non_script(src: str) -> tuple[str, str | None]:
         # 3 UTF-8 bytes replace 3 ASCII ones, so byte offsets do too.
         chars[end:end + 4] = ["\u2028", ";", "", ""]
         if lang is None:
-            lang_m = _VUE_SCRIPT_LANG_RE.search(m.group(1))
+            lang_m = _VUE_SCRIPT_LANG_RE.search(attrs)
             if lang_m:
                 lang = lang_m.group(1).lower()
     return "".join(chars), lang
