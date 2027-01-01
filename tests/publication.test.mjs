@@ -76,6 +76,24 @@ test('installed hook scans outgoing history, redacts, fails closed and scopes ap
   assert.notEqual(check().status,0);
 });
 
+test('Graphify review requires exact path, version and warning category',()=>{
+  const cases=[
+    ['external-skills/graphify/graphify/extract.py','d4286d73966a52b46c8c3671b16db0fa255fdb5b'],
+    ['external-skills/graphify/graphify/extractors/resolution.py','8e8681c96cd09e71b5af0c8b82cc331aaa79bd43'],
+  ];
+  for (const [name,id] of cases) {
+    for (const reason of ['key setting','sensitive assignment']) {
+      assert.ok(isReviewedFinding(name,id,reason));
+      assert.equal(isReviewedFinding(name+'.copy',id,reason),false);
+      assert.equal(isReviewedFinding(name,id.slice(0,12),reason),false);
+      assert.equal(isReviewedFinding(name,id.slice(0,-1)+'0',reason),false);
+    }
+    for (const reason of ['provider credential','sensitive path','new rule']) {
+      assert.equal(isReviewedFinding(name,id,reason),false);
+    }
+  }
+});
+
 test('account review binds each reason to its exact path and full blob ID',()=>{
   const dir='external-skills/impeccable/crates/account/src/';
   const cases=[
