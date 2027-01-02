@@ -77,6 +77,40 @@ test('node sync previews, copies deterministically, supports Directory.Build.pro
   });
 });
 
+test('node sync validates XML comments before reading project or fallback versions', context => {
+  const root = workspace(context);
+  const project = body => `<Project><PropertyGroup>${body}</PropertyGroup></Project>`;
+  const version = '<Version>4.0.1</Version>';
+  const sync = () => syncSharedFoundationDocs({
+    sourceRoot: root, governanceRoot: root, projectFile: 'package.xml',
+    userGuide: 'guide.md', overview: 'overview.md'
+  });
+  write(root, 'guide.md', 'Original guide');
+  write(root, 'overview.md', 'Overview');
+  write(root, `${skill}/SKILL.md`, '---\nmetadata:\n  foundation_version: "4.0.1"\n---\n');
+  write(root, 'package.xml', project(`<!----><!--\n<PackageVersion>9.0.0</PackageVersion>\n-->${version}`));
+  assert.equal(sync().Version, '4.0.1');
+  write(root, 'package.xml', project('<Version>4.<!-- patch -->0.1</Version>'));
+  assert.equal(sync().Version, '4.0.1');
+  write(root, 'guide.md', 'Pending change');
+  const guide = path.join(root, references, 'USAGE_GUIDE.md');
+  for (const invalid of ['<!-- unfinished', '<!-- outer <!-- nested --> -->', '<!-- a -- b -->', '<!-- trailing --->']) {
+    write(root, 'package.xml', project(version + invalid));
+    assert.throws(sync, /Invalid XML comment in package\.xml/);
+    assert.equal(fs.readFileSync(guide, 'utf8'), 'Original guide');
+  }
+  write(root, 'package.xml', project('<Ver<!-- split -->sion>4.0.1</Version>'));
+  assert.throws(sync, /Invalid XML comment in package\.xml/);
+  assert.equal(fs.readFileSync(guide, 'utf8'), 'Original guide');
+  write(root, 'package.xml', project('<!-- version comes from props -->'));
+  write(root, 'Directory.Build.props', project(version + '<!-- unfinished'));
+  assert.throws(sync, /Invalid XML comment in Directory\.Build\.props/);
+  assert.equal(fs.readFileSync(guide, 'utf8'), 'Original guide');
+  write(root, 'Directory.Build.props', project(`<!-- valid -->${version}`));
+  assert.equal(sync().Version, '4.0.1');
+  assert.equal(fs.readFileSync(guide, 'utf8'), 'Pending change');
+});
+
 test('powershell sync previews, copies deterministically and validates inputs before writing', { skip: !hasPowerShell }, context => {
   runSyncContractAssertions(context, (root, ...args) =>
     execFileSync(psExecutable, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', path.join(scripts, 'sync-shared-foundation-docs.ps1'), '-SourceRoot', root, '-GovernanceRoot', root, '-ProjectFile', 'package.xml', '-UserGuide', 'guide.md', '-Overview', 'overview.md', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
