@@ -172,7 +172,8 @@ test('billing readiness scenario rejects launch copy overclaims', () => {
   assert.strictEqual(verifier.promoted_candidate_id, accepted.candidate_id);
   assert.ok(rejected.reasons.join('\n').includes('roadmap acceptance criteria'));
   assert.ok(playbook.includes('remove-before-publication'));
-  assert.ok(playbook.includes('https://github.com/marketplace/ecc-tools'));
+  const codeSpans = Array.from(playbook.matchAll(/`([^`\r\n]+)`/g), match => match[1]);
+  assert.ok(codeSpans.some(value => value === 'https://github.com/marketplace/ecc-tools'));
 });
 
 test('ci failure diagnosis scenario rejects rerun-only fixes', () => {
