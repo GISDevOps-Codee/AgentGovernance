@@ -1,3 +1,4 @@
+import { extractJson } from "./response-text.js";
 import type { GraphNode, GraphEdge } from "../types.js";
 import type { LanguageConfig } from "../languages/types.js";
 
@@ -152,23 +153,6 @@ Return a JSON object with the following fields:
   - "explanation": A beginner-friendly explanation of this concept as it applies to this component.
 
 Respond ONLY with the JSON object, no additional text.`;
-}
-
-/**
- * Extracts a JSON block from an LLM response, handling markdown fences.
- */
-function extractJson(response: string): string {
-  const fenceMatch = response.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
-  if (fenceMatch) {
-    return fenceMatch[1].trim();
-  }
-
-  const objectMatch = response.match(/\{[\s\S]*\}/);
-  if (objectMatch) {
-    return objectMatch[0].trim();
-  }
-
-  return response.trim();
 }
 
 /**
