@@ -687,27 +687,31 @@ func MultiColWidth(cols, numCols int) int {
 	return 2*PadX + n*cols*CellW + (n-1)*GutterCells*CellW
 }
 
+const canvasCells = (MaxWidthPx - 2*PadX) / CellW
+
 func MaxFittingCols(cols int) int {
-	n := 1
-	for MultiColWidth(cols, n+1) <= MaxWidthPx {
-		n++
+	if cols < 1 || cols > canvasCells {
+		return 1
 	}
-	return n
+	// Include one trailing gutter on both sides of the fit calculation.
+	return (canvasCells + GutterCells) / (cols + GutterCells)
 }
 
 func renderMultiColChunkFromLines(lines []string, cols, numCols, charsCovered, linesPerCol int) (RenderedImage, error) {
-	width := MultiColWidth(cols, numCols)
+	// Bound the factors before computing the width or allocating the frame.
+	if cols < 1 || cols > canvasCells || numCols < 1 || numCols > MaxFittingCols(cols) {
+		return RenderedImage{}, fmt.Errorf("pixel: multi-column layout out of bounds (%d cells, %d columns)", cols, numCols)
+	}
 	rowsPerCol := max(1, linesPerCol)
-	usedRows := min(len(lines), rowsPerCol)
-	if usedRows < 1 {
-		usedRows = 1
+	usedRows := max(1, min(len(lines), rowsPerCol))
+	if usedRows > (MaxHeightPx-2*PadY)/CellH || usedRows > LinesPerImage {
+		return RenderedImage{}, fmt.Errorf("pixel: multi-column row count out of bounds (%d)", usedRows)
 	}
-	// The only caller clamps to the standard canvas; enforce it here before the
-	// frame-buffer size is computed so a bad caller can't overflow the allocation.
-	if width < 1 || width > MaxWidthPx || usedRows > LinesPerImage {
-		return RenderedImage{}, fmt.Errorf("pixel: multi-column canvas out of bounds (width %d, rows %d)", width, usedRows)
-	}
+	width := MultiColWidth(cols, numCols)
 	height := 2*PadY + usedRows*CellH
+	if width < 1 || width > MaxWidthPx || height < 1 || height > MaxHeightPx {
+		return RenderedImage{}, fmt.Errorf("pixel: multi-column canvas out of bounds (%d x %d)", width, height)
+	}
 	fb := make([]uint8, width*height)
 	dropped := make(map[rune]int)
 	droppedChars := 0
@@ -778,8 +782,11 @@ func RenderTextToPNGsMultiCol(text string, cols, numCols int) ([]RenderedImage, 
 	if numCols <= 1 {
 		return RenderTextToPNGs(text, cols, RenderStyle{})
 	}
-	if MultiColWidth(cols, numCols) > MaxWidthPx {
-		numCols = MaxFittingCols(cols)
+	if cols < 1 || cols > canvasCells {
+		return nil, fmt.Errorf("pixel: multi-column cell count out of bounds (%d)", cols)
+	}
+	if limit := MaxFittingCols(cols); numCols > limit {
+		numCols = limit
 		if numCols <= 1 {
 			return RenderTextToPNGs(text, cols, RenderStyle{})
 		}
