@@ -6,11 +6,32 @@ import { parseArgs } from 'node:util';
 const defaultGovernanceRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const semverPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
+// Scan the original input once. A comment may split text, but must never
+// join fragments of a tag or hide a second comment opener.
+function removeProjectComments(xml, fileLabel) {
+  const parts = [];
+  let cursor = 0;
+  for (;;) {
+    const start = xml.indexOf('<!--', cursor);
+    if (start === -1) {
+      parts.push(xml.slice(cursor));
+      return parts.join('');
+    }
+    const before = xml.slice(cursor, start);
+    const end = xml.indexOf('--', start + 4);
+    if (before.lastIndexOf('<') > before.lastIndexOf('>') || end === -1 || xml[end + 2] !== '>') {
+      throw new Error(`Invalid XML comment in ${fileLabel}.`);
+    }
+    parts.push(before);
+    cursor = end + 3;
+  }
+}
+
 function extractUnconditionalVersions(xmlText, fileLabel) {
   if (/<!DOCTYPE|<!ENTITY/i.test(xmlText)) {
     throw new Error(`XML DTD/entity declarations are prohibited in ${fileLabel}.`);
   }
-  const withoutComments = xmlText.replace(/<!--[\s\S]*?-->/g, '');
+  const withoutComments = removeProjectComments(xmlText, fileLabel);
   const projectMatch = /^\s*<Project\b[^>]*>([\s\S]*)<\/Project>\s*$/i.exec(withoutComments);
   if (!projectMatch) {
     throw new Error(`Invalid MSBuild Project root in ${fileLabel}.`);
