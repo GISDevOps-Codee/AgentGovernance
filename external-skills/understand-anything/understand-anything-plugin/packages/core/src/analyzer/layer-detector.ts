@@ -1,3 +1,4 @@
+import { fencedText, jsonCandidate } from "./response-text.js";
 import type { KnowledgeGraph, Layer } from "../types.js";
 
 /**
@@ -186,17 +187,10 @@ export function parseLayerDetectionResponse(
   }
 
   try {
-    // Try to extract from markdown code fences
-    const fenceMatch = response.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
-    const jsonStr = fenceMatch ? fenceMatch[1].trim() : response.trim();
+    const candidate = jsonCandidate(fencedText(response) ?? response, "[");
+    if (!candidate) return null;
 
-    // Try to find a JSON array
-    const arrayMatch = jsonStr.match(/\[[\s\S]*\]/);
-    if (!arrayMatch) {
-      return null;
-    }
-
-    const parsed = JSON.parse(arrayMatch[0]);
+    const parsed = JSON.parse(candidate);
 
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return null;
