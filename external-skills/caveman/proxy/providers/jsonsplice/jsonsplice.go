@@ -165,7 +165,8 @@ func Replace(body []byte, candidates []Candidate, replacements [][]byte) ([]byte
 			return nil, err
 		}
 		if out == nil {
-			out = make([]byte, 0, len(body)-len(candidate.Original)+len(replacement))
+			// Reserve the input size and let append grow for expanded JSON.
+			out = make([]byte, 0, len(body))
 		}
 		out = append(out, body[last:candidate.Start]...)
 		out = append(out, quoted...)

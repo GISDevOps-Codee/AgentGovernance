@@ -678,7 +678,8 @@ func spliceStringReplacements(body []byte, candidates []spliceCandidate, reps []
 			return nil, err
 		}
 		if !changed {
-			out = make([]byte, 0, len(body)-len(c.original)+len(rep))
+			// Reserve the input size and let append grow for expanded JSON.
+			out = make([]byte, 0, len(body))
 		}
 		out = append(out, body[last:c.start]...)
 		out = append(out, quoted...)
