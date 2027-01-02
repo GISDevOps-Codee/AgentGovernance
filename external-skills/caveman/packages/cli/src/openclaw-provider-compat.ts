@@ -19,7 +19,8 @@ function hostname(baseUrl: string): string | undefined {
   try { return new URL(baseUrl).hostname.toLowerCase(); } catch { return undefined; }
 }
 
-function nativeOpenAIHost(host: string): boolean {
+function nativeOpenAIHost(hostname: string): boolean {
+  const host = hostname.endsWith(".") ? hostname.slice(0, -1) : hostname;
   return host === "api.openai.com" || host === "chatgpt.com" || [
     ".openai.azure.com", ".cognitiveservices.azure.com", ".services.ai.azure.com", ".api.cognitive.microsoft.com",
   ].some(suffix => host.endsWith(suffix));
@@ -82,7 +83,7 @@ export function preserveOpenClawProviderCompat(model: ModelInput): CompatResult 
   }
 
   if (model.api === "openai-responses") {
-    if (nativeOpenAIHost(host) || model.baseUrl.includes("api.openai.com")) {
+    if (nativeOpenAIHost(host)) {
       return { ok: false, reason: "OpenClaw's native Responses cache, replay and service-tier policy cannot be preserved by public compatibility settings" };
     }
     // The bundled Responses payload resolver treats all other routes as
