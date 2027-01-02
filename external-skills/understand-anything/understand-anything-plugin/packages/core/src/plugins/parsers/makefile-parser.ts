@@ -25,7 +25,7 @@ export class MakefileParser implements AnalyzerPlugin {
     const lines = content.split("\n");
     for (let i = 0; i < lines.length; i++) {
       // Match target: dependencies (not variable assignments or comments)
-      const match = lines[i].match(/^([a-zA-Z_.][a-zA-Z0-9_.-]*)(?:\s+.*)?:/);
+      const match = lines[i].match(/^([a-zA-Z_.][a-zA-Z0-9_.-]*)(?:\s.*)?:/);
       // An `=` before the first `:` makes the line an assignment whose value holds a colon
       // (`OBJ = $(SRC:.c=.o)`, `URL = https://...`), not a rule.
       const equals = lines[i].indexOf("=");
