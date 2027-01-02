@@ -1,3 +1,4 @@
+import { extractJson } from "./response-text.js";
 export interface LLMFileAnalysis {
   fileSummary: string;
   tags: string[];
@@ -73,25 +74,6 @@ Return a JSON object with the following fields:
   - "filePatterns": Glob patterns or path prefixes that belong to this layer.
 
 Respond ONLY with the JSON object, no additional text.`;
-}
-
-/**
- * Extracts a JSON block from an LLM response, handling markdown fences.
- */
-function extractJson(response: string): string {
-  // Try to extract from markdown code fences
-  const fenceMatch = response.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
-  if (fenceMatch) {
-    return fenceMatch[1].trim();
-  }
-
-  // Try to find a raw JSON object
-  const objectMatch = response.match(/\{[\s\S]*\}/);
-  if (objectMatch) {
-    return objectMatch[0].trim();
-  }
-
-  return response.trim();
 }
 
 const VALID_COMPLEXITIES = new Set(["simple", "moderate", "complex"]);
