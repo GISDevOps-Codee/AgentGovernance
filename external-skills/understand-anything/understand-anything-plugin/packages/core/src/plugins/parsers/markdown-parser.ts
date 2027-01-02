@@ -22,16 +22,28 @@ export class MarkdownParser implements AnalyzerPlugin {
 
   extractReferences(filePath: string, content: string): ReferenceResolution[] {
     const refs: ReferenceResolution[] = [];
-    const linkRegex = /!?\[([^\]]*)\]\(([^)]+)\)/g;
-    let match;
-    while ((match = linkRegex.exec(content)) !== null) {
-      const target = match[2];
-      if (target.startsWith("http")) continue; // Skip external URLs
-      const line = content.slice(0, match.index).split("\n").length;
+    let cursor = 0;
+    let line = 1;
+    let counted = 0;
+    while (cursor < content.length) {
+      const start = content.indexOf("[", cursor);
+      if (start < 0) break;
+      const labelEnd = content.indexOf("]", start + 1);
+      if (labelEnd < 0) break;
+      cursor = labelEnd + 1;
+      if (content[cursor] !== "(") continue;
+      const end = content.indexOf(")", cursor + 1);
+      if (end < 0) break;
+      const target = content.slice(cursor + 1, end);
+      cursor = end + 1;
+      if (!target || target.startsWith("http")) continue;
+      while (counted < start) {
+        if (content[counted++] === "\n") line++;
+      }
       refs.push({
         source: filePath,
         target,
-        referenceType: match[0].startsWith("!") ? "image" : "file",
+        referenceType: content[start - 1] === "!" ? "image" : "file",
         line,
       });
     }
