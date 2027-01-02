@@ -458,10 +458,14 @@ func (g *gate) send(p []byte) (int, error) {
 		for name, values := range g.header {
 			header[name] = values
 		}
-		if header.Get("Content-Type") == "" {
+		// Only the translator can choose SSE. Replace inherited or duplicate types.
+		if g.header.Get("Content-Type") == "text/event-stream" {
+			header.Set("Content-Type", "text/event-stream")
+		} else {
 			header.Set("Content-Type", "application/json")
 		}
 		header.Set("X-Content-Type-Options", "nosniff")
+		header.Add("Content-Security-Policy", "sandbox; default-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 		if g.status == 0 {
 			g.status = http.StatusOK
 		}
