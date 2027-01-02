@@ -28,6 +28,10 @@ func encodeGrayPNG(pixels []uint8, width, height int) ([]byte, error) {
 	}
 	img := image.NewGray(image.Rect(0, 0, width, height))
 	copy(img.Pix, pixels)
+	return encodeGrayImage(img)
+}
+
+func encodeGrayImage(img *image.Gray) ([]byte, error) {
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, img); err != nil {
 		return nil, err

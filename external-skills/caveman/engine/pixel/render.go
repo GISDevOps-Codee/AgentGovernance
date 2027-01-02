@@ -4,6 +4,7 @@ package pixel
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"regexp"
 	"strings"
@@ -712,7 +713,9 @@ func renderMultiColChunkFromLines(lines []string, cols, numCols, charsCovered, l
 	if width < 1 || width > MaxWidthPx || height < 1 || height > MaxHeightPx {
 		return RenderedImage{}, fmt.Errorf("pixel: multi-column canvas out of bounds (%d x %d)", width, height)
 	}
-	fb := make([]uint8, width*height)
+	// Draw directly into the tightly packed grayscale image used by the encoder.
+	frame := image.NewGray(image.Rect(0, 0, width, height))
+	fb := frame.Pix
 	dropped := make(map[rune]int)
 	droppedChars := 0
 	colStride := cols*CellW + GutterCells*CellW
@@ -761,7 +764,7 @@ func renderMultiColChunkFromLines(lines []string, cols, numCols, charsCovered, l
 	for i := range fb {
 		fb[i] = 255 - fb[i]
 	}
-	pngBytes, err := encodeGrayPNG(fb, width, height)
+	pngBytes, err := encodeGrayImage(frame)
 	if err != nil {
 		return RenderedImage{}, err
 	}
