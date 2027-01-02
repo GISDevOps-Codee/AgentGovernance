@@ -1,3 +1,4 @@
+import { fencedText, jsonCandidate } from "./response-text.js";
 import type { KnowledgeGraph, TourStep } from "../types.js";
 
 /**
@@ -73,17 +74,10 @@ export function parseTourGenerationResponse(response: string): TourStep[] {
   }
 
   try {
-    // Try to extract from markdown code fences
-    const fenceMatch = response.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
-    const jsonStr = fenceMatch ? fenceMatch[1].trim() : response.trim();
+    const candidate = jsonCandidate(fencedText(response) ?? response, "{");
+    if (!candidate) return [];
 
-    // Try to find a JSON object with steps
-    const objectMatch = jsonStr.match(/\{[\s\S]*\}/);
-    if (!objectMatch) {
-      return [];
-    }
-
-    const parsed = JSON.parse(objectMatch[0]);
+    const parsed = JSON.parse(candidate);
 
     if (!parsed || !Array.isArray(parsed.steps)) {
       return [];
